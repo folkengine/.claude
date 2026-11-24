@@ -1,6 +1,6 @@
 ---
 name: backlog
-description: "Survey a repository for outstanding work and present it as a single backlog. Use whenever the user types /backlog or asks things like 'what's on the backlog', 'what's left to do', 'what should I work on next', 'list the open EPICs / TODOs / tech debt', or 'what work is outstanding here'. Gathers EPIC docs, ROADMAP items, TODO/FIXME/HACK comments in source, an unreleased CHANGELOG, and open GitHub issues into one list; refreshes a BACKLOG.md; and creates/maintains a docs/TECHNICAL_DEBT.md (seeding it with untracked code TODOs plus an automation-flagged code review on first creation). If a repo has no tracked work at all, propose concrete expansions instead of returning nothing. Make sure to use this skill even when the user doesn't say the word 'backlog' but clearly wants an inventory of what's left to build or fix."
+description: "Survey a repository for outstanding work and present it as a single backlog. Use whenever the user types /backlog or /backlog next [n] (suggest the next n items to work on, default 3), or asks things like 'what's on the backlog', 'what's left to do', 'what should I work on next', 'list the open EPICs / TODOs / tech debt', or 'what work is outstanding here'. Gathers EPIC docs, ROADMAP items, TODO/FIXME/HACK comments in source, an unreleased CHANGELOG, and open GitHub issues into one list; refreshes a BACKLOG.md; and creates/maintains a docs/TECHNICAL_DEBT.md (seeding it with untracked code TODOs plus an automation-flagged code review on first creation). If a repo has no tracked work at all, propose concrete expansions instead of returning nothing. Make sure to use this skill even when the user doesn't say the word 'backlog' but clearly wants an inventory of what's left to build or fix."
 ---
 
 # /backlog
@@ -12,6 +12,56 @@ The guiding principle: **the human stays editor-in-chief.** You surface and orga
 ## When to run
 
 Trigger on `/backlog` or any request to enumerate outstanding work ("what's left", "what should I do next", "show me the open EPICs/TODOs", "any tech debt here"). The user wants an inventory, not a single fix.
+
+| Invocation | What it does |
+|---|---|
+| `/backlog` | Full survey: the Workflow below, steps 1–6. Writes both files. |
+| `/backlog next` | Suggest the next 3 items to work on. Read-only. |
+| `/backlog next <n>` | Suggest the next `<n>` items to work on. Read-only. |
+
+If the first argument is `next`, follow **`/backlog next [n]`** below instead of the full Workflow.
+
+## `/backlog next [n]` — suggest what to work on next
+
+A fast, read-only answer to "what do I pick up now?". It writes no files and runs no deep code review.
+
+**1. Read the count.** `n` is the number after `next`. If there is no number, `n` is 3. If the value is not a whole number of 1 or more (`0`, `-2`, `abc`), say so in one line and use 3.
+
+**2. Build the candidate list.** Run Workflow steps 1–3 (discover, classify and dedupe, empty case). Skip steps 4–6. If a `BACKLOG.md` exists, read it as one more source, but check each item you plan to suggest against its real source — the file can be stale, and suggesting finished work wastes the user's time.
+
+An EPIC is one candidate, however many phases it has; its **First step** names its first open phase or work item. If step 3's empty case applies, its 🤖 proposals are the candidates.
+
+**3. Rank.** Order the candidates by these rules, first rule first:
+
+1. **Work already started** — an EPIC or item marked in-progress, or a phase with some boxes ticked. Finishing beats starting.
+2. **Bugs** — known wrong behavior, worst effect first.
+3. **Blockers** — items that other backlog items wait on.
+4. **Planned EPIC / Feature work** — in the order the roadmap or EPIC numbering gives.
+5. **Refactor and tech debt** — smallest and safest first.
+6. **🤖 machine-suggested items** — always after every human-tracked item.
+
+Docs / Note items are not candidates. Within one rule, put the smaller item first.
+
+**4. Report.** Print exactly this shape, and nothing after it except one closing question:
+
+```markdown
+## Next <n> from the backlog
+
+1. **<title>** — <category> · <status>
+   - Source: `<file:line>` or issue #<number>
+   - Why now: <one sentence that names the ranking rule that put it here>
+   - First step: <one concrete action>
+2. ...
+
+<closing line>
+```
+
+The closing line depends on what is left:
+
+- Candidates remain after the list: `<count> more items are open. Run /backlog for the full list.`
+- No candidates remain: `That is every open item (<count> found, <n> asked for).`
+
+Machine-suggested items keep the 🤖 marker in front of the title. Close by asking which one the user wants to start.
 
 ## Workflow
 
