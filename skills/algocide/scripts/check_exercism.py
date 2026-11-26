@@ -23,6 +23,12 @@ class ExercismCheck:
     ANY_URL = re.compile(r"(?:https?://)?(?:www\.)?exercism\.org/[^\s)\]>`]*", re.IGNORECASE)
     NOT_AVAILABLE = re.compile(r"track not available \(([^)]+)\)")
     FENCE = re.compile(r"^\s*```([A-Za-z0-9+#-]+)", re.MULTILINE)
+    CLI_LINE = re.compile(
+        r"^Exercism CLI: (installed \([^)]+\), configured\."
+        r"|installed \([^)]+\), not configured — .+"
+        r"|not installed — .+)$",
+        re.MULTILINE,
+    )
     EMPTY_FORMS = ("none fits.", "track not available (")
     INACTIVE = {"deprecated", "wip"}
     MAX_LINKS = 2
@@ -108,6 +114,8 @@ class ExercismCheck:
             return [f"card {number}: expected 1 Exercism slot, found {slots}"], 0
         slot_text = body.split(ExercismCheck.SLOT, 1)[1].split("\n- ", 1)[0]
         problems = []
+        if "```" in slot_text:
+            problems.append(f"card {number}: Exercism slot is inside a code block, so its links do not render")
         for url in ExercismCheck.ANY_URL.findall(slot_text):
             if not ExercismCheck.LINK.fullmatch(url):
                 problems.append(f"card {number}: malformed Exercism link '{url}'")
@@ -140,6 +148,8 @@ class ExercismCheck:
             print("card -: no '## <n>. ' cards found")
             return 1
         cache, problems, total = {}, [], 0
+        if not ExercismCheck.CLI_LINE.search(Path(guide_path).read_text()):
+            problems.append("header: missing or malformed 'Exercism CLI:' line")
         for number, body in cards:
             card_problems, count = ExercismCheck.check_card(number, body, config_dir, cache)
             problems.extend(card_problems)
