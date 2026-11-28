@@ -287,7 +287,7 @@ lint: ## static analysis at the pedantic end
 	npx eslint .
 	npx tsc --noEmit
 
-security-scan: ## dependency vulnerability scan
+security-scan: ## secrets scan (betterleaks) + dependency vulnerability scan
 	./bin/security-scan
 
 docs: ## build docs, fail on warnings
@@ -444,6 +444,16 @@ from baseline). The snippet below starts *after* baseline's own
 skeleton already has it:
 
 ```yaml
+      - uses: actions/checkout@<resolved-major>
+        with:
+          fetch-depth: 0   # betterleaks scans the full git history
+      - name: Install betterleaks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo betterleaks/betterleaks \
+            --pattern '*_linux_x64.tar.gz' --output - \
+            | sudo tar -xz -C /usr/local/bin betterleaks
       - uses: actions/setup-node@<resolved-major>
         with:
           node-version-file: .tool-versions

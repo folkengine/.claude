@@ -458,6 +458,16 @@ toolchain setup step **after** the checkout step baseline already writes —
 do not repeat `actions/checkout@<resolved-major>` here:
 
 ```yaml
+      - uses: actions/checkout@<resolved-major>
+        with:
+          fetch-depth: 0   # betterleaks scans the full git history
+      - name: Install betterleaks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo betterleaks/betterleaks \
+            --pattern '*_linux_x64.tar.gz' --output - \
+            | sudo tar -xz -C /usr/local/bin betterleaks
       - uses: actions/setup-java@<resolved-major>
         with:
           distribution: temurin

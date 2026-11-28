@@ -42,7 +42,8 @@ roster. Never read more than one stack file per run.
    accept pins like `--python 3.11`).
 2. **Preflight** — target dir must not exist or be empty, else STOP and ask.
    Native tool must be installed, else STOP and report the install command
-   (prefer `mise install`). Resolve every version now (ask the toolchain,
+   (prefer `mise install`). `betterleaks` must be installed too, because
+   `make ayce` runs it; else STOP and report `brew install betterleaks`. Resolve every version now (ask the toolchain,
    e.g. `rustup check`, `uv python list`; never guess from memory).
 3. **Native init** — run the stack's init command (stack file, section Init).
 4. **Layer** — apply baseline layers (baseline.md) then stack layer
@@ -105,8 +106,10 @@ roster. Never read more than one stack file per run.
 - Never run state-changing git commands. Print them for the user.
 - `make ayce` is always the default Makefile target; its meaning never varies.
 - One security-scan definition (`bin/security-scan`); Makefile and CI call it.
-- Every scaffold gets `make betterleaks` → `bin/secrets-scan` (baseline.md,
-  § Makefile contract). It stays out of `ayce` and out of CI.
+- Every scaffold gets `bin/secrets-scan` (betterleaks) and `make betterleaks`
+  (baseline.md, § Makefile contract). `bin/security-scan` calls
+  `bin/secrets-scan` first, so `make ayce` and `security.yaml` run it. CI
+  installs betterleaks and checks out with `fetch-depth: 0`.
 - Every scaffold gets `.github/dependabot.yml` (baseline.md, § Dependabot)
   for weekly dependency-update PRs. It does not turn on Dependabot alerts;
   print the `gh api` command for that, never run it. `bin/security-scan`

@@ -556,6 +556,16 @@ toolchain setup step **after** the checkout step baseline already writes —
 do not repeat `actions/checkout@<resolved-major>` here:
 
 ```yaml
+      - uses: actions/checkout@<resolved-major>
+        with:
+          fetch-depth: 0   # betterleaks scans the full git history
+      - name: Install betterleaks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo betterleaks/betterleaks \
+            --pattern '*_linux_x64.tar.gz' --output - \
+            | sudo tar -xz -C /usr/local/bin betterleaks
       - run: |
           curl -sSfL https://github.com/google/osv-scanner/releases/latest/download/osv-scanner_linux_amd64 \
             -o /usr/local/bin/osv-scanner

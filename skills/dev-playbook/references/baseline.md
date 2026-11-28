@@ -63,7 +63,7 @@ that contains those placeholders.
 | `.tool-versions` | generated | See § .tool-versions below. |
 | `Makefile` | this file, § Makefile contract | Copy the skeleton verbatim; stack file fills phase bodies. |
 | `bin/security-scan` | generated | See § bin/ scripts below; `chmod +x`. |
-| `bin/secrets-scan` | this file, § bin/ scripts | Copy verbatim; `chmod +x`. Backs `make betterleaks` (§ Makefile contract → The `betterleaks` target). |
+| `bin/secrets-scan` | this file, § bin/ scripts | Copy verbatim; `chmod +x`. Backs `make betterleaks` (§ Makefile contract → The `betterleaks` target). `bin/security-scan` calls it first, so `make ayce` and `security.yaml` run it too. |
 | `.github/workflows/ci.yaml` | generated | See § CI workflows below. |
 | `.github/workflows/security.yaml` | this file, § CI workflows | Copy the skeleton verbatim; stack file supplies the toolchain setup step(s). |
 | `.github/dependabot.yml` | this file, § Dependabot | Generate from the skeleton; pick ecosystems from the stack table there. |
@@ -114,7 +114,8 @@ Generate `README.md` with, in this order:
    rather than duplicating the rationale prose in the README. Do not restate
    the reasoning here even briefly — one sentence of "what", then the link.
    Always include a **Secrets scanning:** bullet for betterleaks that names
-   `make betterleaks` and `docs/betterleaks/`.
+   `make betterleaks` and `docs/betterleaks/`, and says that `make ayce`,
+   `make security-scan`, and the daily `security.yaml` workflow run it too.
    Always include a **Dependency updates:** bullet that names Dependabot and
    `.github/dependabot.yml`, and says that `make security-scan` does not read
    Dependabot alerts. Mention `make open` in the
@@ -191,7 +192,7 @@ fmt: ## format all sources
 build: ## compile/build
 test: ## run all tests
 lint: ## static analysis at the pedantic end
-security-scan: ## dependency vulnerability scan
+security-scan: ## secrets scan (betterleaks) + dependency vulnerability scan
 	./bin/security-scan
 docs: ## build docs, fail on warnings
 ayce: clean fmt build test lint security-scan docs ## all-you-can-eat: full pre-push sweep
@@ -212,10 +213,15 @@ betterleaks: ## secrets scan (betterleaks); dated report under docs/betterleaks/
 	./bin/secrets-scan
 ```
 
-It is standalone on purpose. It is **not** an `ayce` prerequisite and no CI
-workflow runs it, because betterleaks is installed outside `.tool-versions`
-(Homebrew or a release binary) and a missing tool must not turn the gate red.
-What `bin/secrets-scan` does (§ bin/ scripts):
+`make betterleaks` runs only the secrets scan. The secrets scan is also part
+of the gate: `bin/security-scan` calls `bin/secrets-scan` first (§ bin/
+scripts), so `make security-scan`, `make ayce`, and the `security.yaml`
+workflow all run it. The `ayce` prerequisite list does not change.
+
+betterleaks is installed outside `.tool-versions` (Homebrew or a release
+binary). A missing betterleaks turns the gate red, on purpose. Locally, the
+Scaffold preflight checks for it. In CI, `security.yaml` installs it
+(§ CI workflows). What `bin/secrets-scan` does:
 
 - betterleaks missing → prints where to get it, exits 1.
 - betterleaks present → scans git history (`betterleaks git`) inside a work
@@ -225,7 +231,8 @@ What `bin/secrets-scan` does (§ bin/ scripts):
 
 The report is always run with `--redact`, so it never holds a secret's value
 and is safe to commit. A second run on the same day overwrites that day's
-report.
+report. Because `make ayce` runs the scan, the first `ayce` run each day
+writes a new report file. Commit it, or leave it untracked.
 
 ### The `open` target
 
@@ -249,11 +256,17 @@ That is correct before the first `git remote add`.
 
 ## § bin/ scripts
 
-Write `bin/security-scan` as an executable shell script:
+Write `bin/security-scan` as an executable shell script. The baseline owns
+the header and the `secrets-scan` call. The stack file supplies only the lines
+after them:
 
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
+
+# Secrets first (betterleaks, § bin/secrets-scan). Under `set -e`, a leak or a
+# missing betterleaks stops the script here, before the dependency scan.
+"$(dirname "$0")/secrets-scan"
 
 # <stack file supplies the scanner commands here, e.g.:
 #    cargo audit
@@ -267,9 +280,10 @@ stack needs more than one scanner script, they all still live under `bin/`
 and are all called from here, not inlined elsewhere.
 
 Write `bin/secrets-scan` exactly as below (no stack fills anything in), then
-`chmod +x bin/secrets-scan`. It is the only script behind `make betterleaks`
-and is separate from `bin/security-scan`: dependency advisories gate `ayce`,
-the secrets scan does not.
+`chmod +x bin/secrets-scan`. It is the only script behind `make betterleaks`.
+`bin/security-scan` calls it as its first step, so it also gates `ayce` and
+`security.yaml`. Keep it a separate file: some stack bodies end with an early
+`exit 0`, and the secrets scan must run before them.
 
 ```bash
 #!/usr/bin/env bash
@@ -322,7 +336,11 @@ version-consistency rule as above). Job bodies (checkout, toolchain setup,
 build/test/lint invocation) come entirely from the stack file.
 
 **`.github/workflows/security.yaml`** — write this exact shape, inserting only
-the stack's toolchain setup step(s) where marked. "Exact shape" governs the
+the stack's toolchain setup step(s) where marked. The checkout's
+`fetch-depth: 0` and the betterleaks install step are baseline-owned and
+appear in every stack: `bin/security-scan` runs `bin/secrets-scan` first,
+which scans the full git history (a shallow clone hides all but the last
+commit). "Exact shape" governs the
 name, triggers, cron, job structure, and step order — it does **not** freeze
 the `uses:` major, which is resolved like every other version (below):
 
@@ -337,6 +355,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@<resolved-major>
+        with:
+          fetch-depth: 0   # betterleaks scans the full git history
+      - name: Install betterleaks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo betterleaks/betterleaks \
+            --pattern '*_linux_x64.tar.gz' --output - \
+            | sudo tar -xz -C /usr/local/bin betterleaks
       # <stack toolchain setup steps here>
       - run: ./bin/security-scan
 ```
@@ -542,16 +569,17 @@ decisions must exist before you write rationale about them.
      tool → version → one-line why, sourced from the stack file's
      `## Toolchain` section, plus a betterleaks row (version: "not pinned —
      installed outside `.tool-versions`"; why: secrets scan behind
-     `make betterleaks`).
+     `make betterleaks`, also run first by `bin/security-scan`).
    - `.okf/processes/quality-gate.md` — frontmatter `type: process`;
      describes what each `ayce` phase runs, what "green" means, that
      `make security-scan` exists standalone, and that `security.yaml` runs it
      daily. Also say that Dependabot (`.github/dependabot.yml`) opens
      weekly dependency-update PRs, that alerts are a separate GitHub repo
      setting, and that `make security-scan` does not read those alerts.
-     Also describe `make betterleaks`: a secrets scan outside `ayce`
-     and outside CI, that writes a dated, redacted report to
-     `docs/betterleaks/`. Also describe `make open`: it opens the repo's
+     Also describe the secrets scan: `bin/security-scan` runs
+     betterleaks first, so `ayce` and `security.yaml` both run it; a found
+     secret or a missing betterleaks fails the gate. `make betterleaks` runs
+     it alone. It writes a dated, redacted report to `docs/betterleaks/`. Also describe `make open`: it opens the repo's
      `origin` page in the browser, and it stays outside `ayce` and CI.
    Update `index.md`'s concept listing to include both new files (whichever
    path created `index.md`).

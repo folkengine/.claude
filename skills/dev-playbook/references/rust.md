@@ -251,7 +251,7 @@ lint: ## static analysis at the pedantic end
 	cargo clippy --all-targets -- -D warnings
 	cargo deny check
 
-security-scan: ## dependency vulnerability scan
+security-scan: ## secrets scan (betterleaks) + dependency vulnerability scan
 	./bin/security-scan
 
 docs: ## build docs, fail on warnings
@@ -426,6 +426,15 @@ from baseline):
 
 ```yaml
       - uses: actions/checkout@<resolved-major>
+        with:
+          fetch-depth: 0   # betterleaks scans the full git history
+      - name: Install betterleaks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo betterleaks/betterleaks \
+            --pattern '*_linux_x64.tar.gz' --output - \
+            | sudo tar -xz -C /usr/local/bin betterleaks
       - uses: dtolnay/rust-toolchain@stable
       - uses: taiki-e/install-action@cargo-deny
       - uses: taiki-e/install-action@cargo-audit
