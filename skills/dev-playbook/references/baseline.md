@@ -613,3 +613,54 @@ Before declaring the update done, enumerate this stack's full set and re-check
 every entry for agreement — the version-consistency rule applied
 mechanically. Build that list from the stack file, not from a count carried
 over from another stack.
+
+## § Playbook gap check
+
+On `/dev-playbook update` (SKILL.md Flow 2, step 7), probe the repo for every
+item below. An item is a **gap** when its probe says "missing". Each gap gets
+one question. The "Add" action is the same thing Scaffold writes for that
+item, from the section named in the table — never a second definition.
+
+| # | Item | Missing when | Add does |
+|---|---|---|---|
+| 1 | Licenses | no `LICENSE*` file at the root | Ask which licenses (default all three), then § Files every scaffold gets. |
+| 2 | `CODE_OF_CONDUCT.md` | file absent | Copy `assets/CODE_OF_CONDUCT.md`. |
+| 3 | `SECURITY.md` | file absent | Copy `assets/SECURITY.md.tmpl`, substitute. |
+| 4 | `CONTRIBUTING.md` | file absent | Copy `assets/CONTRIBUTING.md.tmpl`, substitute. |
+| 5 | `.editorconfig` | file absent | § Files every scaffold gets. |
+| 6 | `.idea/` ignore | `.gitignore` absent, or has no `.idea/` line | Append the `.idea/` line (create `.gitignore` from the stack probe if absent). |
+| 7 | `.tool-versions` | file absent | § .tool-versions, with the versions the repo already uses. |
+| 8 | Makefile phases | no `Makefile`, or no `default: ayce`, or any of the seven phase targets absent | No Makefile → § Makefile contract in full. Otherwise add only the absent targets; keep every existing recipe. |
+| 9 | `make betterleaks` | no `betterleaks:` target | Append § Makefile contract → The `betterleaks` target. |
+| 10 | `make open` | no `open:` target | Append § Makefile contract → The `open` target. |
+| 11 | `bin/secrets-scan` | file absent | § bin/ scripts, verbatim; `chmod +x`. |
+| 12 | Secrets scan in the gate | `bin/security-scan` absent, or does not call `secrets-scan` | Absent → § bin/ scripts plus the stack body. Present → insert the baseline `secrets-scan` call after `set -euo pipefail`. |
+| 13 | `ci.yaml` | `.github/workflows/ci.yaml` absent | § CI workflows plus the stack file's `## CI`. |
+| 14 | `security.yaml` | file absent, or no `fetch-depth: 0` on its checkout, or no `Install betterleaks` step | Absent → § CI workflows. Present → add only the missing lines. |
+| 15 | Dependabot | `.github/dependabot.yml` absent, or its ecosystems differ from § Dependabot for this stack | Absent → § Dependabot. Ecosystems differ → show the diff, add the missing ecosystems. |
+| 16 | Devcontainer | `.devcontainer/devcontainer.json` absent | § Devcontainer. |
+| 17 | `CLAUDE.md` | file absent, or no version-consistency rule in it | Absent → § CLAUDE.md skeleton. Present → append only the rule, with this repo's concrete paths. |
+| 18 | Copilot instructions | `.github/copilot-instructions.md` absent | § CLAUDE.md skeleton (three lines). |
+| 19 | `AI-BOM.md` | file absent | § Files every scaffold gets (AI-BOM row). |
+| 20 | OKF bundle | no `.okf/`, or no `decisions/toolchain.md` or `processes/quality-gate.md` in it | § OKF seeding, only the absent files; then validate. |
+| 21 | README bullets | `README.md` has no **Secrets scanning:** or no **Dependency updates:** bullet | Append the missing bullets per § README shape. |
+| 22 | Stack config files | any file that the stack file's config section tells Scaffold to write is absent (e.g. Rust's `deny.toml`) | Write it per the stack file. |
+
+Rules:
+
+- Run every probe before the first question. Then list the gaps in one
+  short block, so the user sees how many questions come.
+- Ask with AskUserQuestion, one question per gap, up to four questions per
+  call. Each question names the item, the path, and a one-line reason. The
+  options are "Add (Recommended)" and "Skip".
+- Probes only check presence. A file that exists but differs from the
+  playbook is drift (SKILL.md Flow 2, step 6): report it, never ask to
+  replace it here.
+- Write the added items in this table's order, and `.okf/` last, same as
+  Scaffold.
+- Adding item 9, 11, 12, or 14 makes the gate need betterleaks. If
+  `command -v betterleaks` fails, say so and print `brew install
+  betterleaks` before the Verify step.
+- Item 14 is gated on item 12: if the user skips 12, `security.yaml` does
+  not run betterleaks, so do not add the betterleaks lines; say why.
+- Skipped items are not remembered. The next `update` run asks again.

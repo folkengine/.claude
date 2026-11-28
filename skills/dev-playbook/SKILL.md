@@ -1,6 +1,6 @@
 ---
 name: dev-playbook
-description: Use when the user types /dev-playbook, asks to start, scaffold, bootstrap, or init a new project/repo/library in rust, python, go, java, cpp, c, php, ts-lib, or ts-next, or asks to bump/update an existing playbook repo's toolchain, dependencies, or language version. Replaces forking the devplaybooks GitHub org templates.
+description: Use when the user types /dev-playbook, asks to start, scaffold, bootstrap, or init a new project/repo/library in rust, python, go, java, cpp, c, php, ts-lib, or ts-next, or asks to bump/update an existing playbook repo's toolchain, dependencies, or language version, or to check an existing repo for playbook items it is missing (licenses, Makefile targets, betterleaks, CI, Dependabot, OKF, …). Replaces forking the devplaybooks GitHub org templates.
 ---
 
 # Dev Playbook
@@ -9,7 +9,8 @@ Scaffold repos the devplaybooks way: opinionated supporting files layered on top
 of the stack's native init — quality gates, CI, security scanning, CLAUDE.md,
 and an OKF knowledge bundle — no application code beyond hello-world, and a
 quality gate that is green before the first commit. Also updates an existing
-playbook repo's toolchain and dependencies to latest or to pinned versions.
+playbook repo's toolchain and dependencies to latest or to pinned versions,
+and offers, item by item, the playbook pieces an existing repo is missing.
 "Cruel to be kind in the right measure."
 
 ## How to read this skill
@@ -91,15 +92,19 @@ roster. Never read more than one stack file per run.
    REPORT divergence with the actual diff; never silently rewrite — after
    the first commit these files belong to the user. Offer to apply the
    fresh output only if the user asks.
-   Also check `.github/dependabot.yml`: if it is missing, or its ecosystems
-   do not match baseline.md § Dependabot for this stack, report that and
-   offer to write it.
-7. **Verify** — `make ayce` to green, security-scan included. If an upgrade
+7. **Gap check** — find the playbook items this repo does not have yet and
+   ask about each one (baseline.md, § Playbook gap check). Run every probe
+   first. Then ask one question per missing item, with AskUserQuestion: "Add"
+   or "Skip". Add only the items the user picks. Never overwrite a file or
+   a recipe that already exists; a different-but-present item is drift
+   (step 6), not a gap. No gaps → say so in one line and go on.
+8. **Verify** — `make ayce` to green, security-scan included. If an upgrade
    breaks the build, report the offender and offer to hold it back pinned so
    the rest lands.
-8. **Record** — append dated `.okf/log.md` entry; update
+9. **Record** — append dated `.okf/log.md` entry; update
    `.okf/decisions/toolchain.md` if a tool (not just a version) changed.
-9. **Hand off** — report what changed and why; print git commands, never run.
+   List the gap-check items added and the items skipped.
+10. **Hand off** — report what changed and why; print git commands, never run.
 
 ## Hard rules
 
