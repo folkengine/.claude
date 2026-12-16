@@ -154,8 +154,8 @@ prints this list already filtered.
 | semgrep | `brew install semgrep` |
 | trivy | `brew install trivy` |
 | zizmor | `brew install zizmor` |
-| guarddog | `pipx install guarddog` |
-| bandit | `pipx install bandit` |
+| guarddog | `pipx install --python python3.12 guarddog` (needs a Python with prebuilt pygit2 + yara-python wheels; the newest Python often has none) |
+| bandit | `pipx install --python python3.12 bandit` |
 | cargo-audit | `cargo install cargo-audit --locked` |
 | bundler-audit | `gem install bundler-audit` |
 

@@ -762,8 +762,8 @@ class Inventory:
         ("semgrep", "brew install semgrep", "*"),
         ("trivy", "brew install trivy", "docker terraform *"),
         ("zizmor", "brew install zizmor", "github-actions"),
-        ("guarddog", "pipx install guarddog", "npm python"),
-        ("bandit", "pipx install bandit", "python"),
+        ("guarddog", "pipx install --python python3.12 guarddog", "npm python"),
+        ("bandit", "pipx install --python python3.12 bandit", "python"),
         ("npm", "brew install node", "npm"),
         ("cargo-audit", "cargo install cargo-audit --locked", "rust"),
         ("bundle-audit", "gem install bundler-audit", "ruby"),
@@ -887,10 +887,11 @@ class Out:
             groups: dict[str, list[str]] = {}
             for t in inv["missing_tools"]:
                 parts = t["install"].split()
-                prefix = " ".join(parts[:2]) if parts[:2] in (["brew", "install"], ["pipx", "install"], ["gem", "install"]) else t["install"]
+                prefix = (" ".join(parts[:4]) if parts[:3] == ["pipx", "install", "--python"]
+                          else " ".join(parts[:2]) if parts[:2] in (["brew", "install"], ["gem", "install"]) else t["install"])
                 groups.setdefault(prefix, [])
                 if prefix != t["install"]:
-                    groups[prefix].append(" ".join(parts[2:]))
+                    groups[prefix].append(" ".join(parts[len(prefix.split()):]))
             line = " && ".join(f"{k} {' '.join(v)}".strip() for k, v in groups.items())
             o += ["", "Missing — one line to install all:", "", "```bash", line, "```"]
         if inv["git"].get("is_git") and not inv["git"].get("safe_to_run_git", True):
