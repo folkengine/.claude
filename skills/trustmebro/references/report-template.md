@@ -65,6 +65,9 @@ agent hooks, MCP servers), legit or not:
 
 ## Coverage
 
+Sandbox: <docker|podman> <version>, image `<tag from raw/sandbox.txt>` — or
+**"none: host mode"** as the first gap.
+
 | Scanner | Status | Version | Notes |
 |---|---|---|---|
 | tripwire.py | ran | bundled | <n> leads |

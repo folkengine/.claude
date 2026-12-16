@@ -1,5 +1,15 @@
 # Scanners for /trustmebro
 
+**Sandbox mode (the default) runs all of this for you:** `scripts/sandbox.sh
+scan` runs these scanners with the flags below inside the pinned image built
+from `assets/Dockerfile`. Read this file to understand a scanner's output or
+its limits, or in host mode (see host-mode.md) to run them by hand.
+
+To bump a scanner in the image: edit its version `ARG` (and, for the binary
+tools, both `SHA256` lines from the project's release checksum file) in
+`assets/Dockerfile`, then `sandbox.sh build`. The image tag is a hash of the
+Dockerfile, so a change builds a new image automatically.
+
 Run every scanner **from outside the target**, with the target path as an
 argument, writing raw output to the work folder (`$W` below; the folder that
 holds the report, or a temp folder for local targets). `$R` is the repo path.

@@ -1,0 +1,17 @@
+# System git config inside the trustmebro scanner image.
+# Command-line -c flags in sandbox.sh repeat the critical ones, because a
+# repo's own .git/config outranks this file.
+[safe]
+	directory = *
+[core]
+	hooksPath = /dev/null
+	fsmonitor = false
+	pager = cat
+[protocol "ext"]
+	allow = never
+[protocol "file"]
+	allow = never
+[submodule]
+	recurse = false
+[advice]
+	detachedHead = false

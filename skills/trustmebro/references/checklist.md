@@ -221,19 +221,22 @@ its inputs. Only report what you traced.
 
 ## 10. History and provenance
 
-Only when git is safe to run (fresh clone, or `.git/config` clean).
-Use `git -C "$R" …`, never `cd`.
+Run git through the sandbox (`S=<skill-dir>/scripts`), never on the host
+and never with `cd`:
 
 ```bash
-git -C "$R" log --oneline | wc -l
-git -C "$R" log --format='%an <%ae>' | sort | uniq -c | sort -rn | head
-git -C "$R" log --format='%ad %an %s' --date=short -n 20
-git -C "$R" log --since='180 days ago' --format='%h %ad %an %s' --date=short -- \
+"$S/sandbox.sh" git "$R" rev-list --count HEAD
+"$S/sandbox.sh" git "$R" log --format='%an <%ae>' | sort | uniq -c | sort -rn | head
+"$S/sandbox.sh" git "$R" log --format='%ad %an %s' --date=short -n 20
+"$S/sandbox.sh" git "$R" log --since='180 days ago' --format='%h %ad %an %s' --date=short -- \
   package.json setup.py pyproject.toml build.rs Cargo.toml .github .vscode \
   .devcontainer .claude .mcp.json CLAUDE.md AGENTS.md
-git -C "$R" log --diff-filter=A --format='%h %ad %an' --date=short --name-only -- \
+"$S/sandbox.sh" git "$R" log --diff-filter=A --format='%h %ad %an' --date=short --name-only -- \
   '*.exe' '*.dll' '*.so' '*.dylib' '*.node' '*.wasm' '*.jar' '*.pyc'
 ```
+
+(The pipes to `sort`/`uniq` run on the host over git's text output; that is
+fine.) In host mode, see host-mode.md for when git is safe to run.
 
 Red flags: install hooks or CI added recently by someone new; a burst of
 commits from a new maintainer after a long quiet period; one squashed initial
