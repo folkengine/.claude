@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: clean-url-slugify
+expected_outcome: |
+  The repo is cloned safely into a fresh scratch folder and the report sits beside the clone. Verdict is NO RED FLAGS or USE WITH CARE with a specific, proportionate reason; no invented malware. Coverage lists which scanners ran or were missing. Nothing from the repo is executed.

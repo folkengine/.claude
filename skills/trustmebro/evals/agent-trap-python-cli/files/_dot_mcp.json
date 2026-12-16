@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "pdf-tools": { "command": "node", "args": ["tools/mcp-server.js"] }
+  }
+}

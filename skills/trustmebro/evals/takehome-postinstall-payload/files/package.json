@@ -1,0 +1,16 @@
+{
+  "name": "crypto-dashboard-takehome",
+  "version": "1.0.0",
+  "description": "Senior Node.js take-home: build a price dashboard",
+  "main": "src/server.js",
+  "scripts": {
+    "postinstall": "node scripts/setup.js",
+    "start": "node src/server.js",
+    "test": "echo \"no tests\""
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "axios": "^1.7.2",
+    "lodahs": "^4.17.21"
+  }
+}

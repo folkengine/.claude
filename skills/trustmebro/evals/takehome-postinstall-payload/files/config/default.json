@@ -1,0 +1,4 @@
+{
+  "aws": { "accessKeyId": "__FAKE_AWS_KEY__", "region": "us-east-1" },
+  "port": 3000
+}
