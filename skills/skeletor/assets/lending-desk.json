@@ -1,0 +1,11 @@
+[
+  {"method": "GET",  "path": "/health", "status": 200, "answer": {"status": "ok"}},
+  {"method": "GET",  "path": "/books", "status": 200, "answer": [{"id": 1, "title": "The Example Book", "author": "Ada Example", "available": true}]},
+  {"method": "GET",  "path": "/books/1", "status": 200, "answer": {"id": 1, "title": "The Example Book", "author": "Ada Example", "available": true}},
+  {"method": "GET",  "path": "/books/2", "status": 200, "answer": {"id": 1, "title": "The Example Book", "author": "Ada Example", "available": true}},
+  {"method": "POST", "path": "/loans", "body": {"book_id": 1, "member": "ada@example.com"}, "status": 201, "answer": {"id": 1, "book_id": 1, "member": "ada@example.com", "due_on": "2030-01-15", "returned": false}},
+  {"method": "POST", "path": "/loans", "body": {"book_id": 9, "member": "eve@example.com"}, "status": 201, "answer": {"id": 1, "book_id": 1, "member": "ada@example.com", "due_on": "2030-01-15", "returned": false}},
+  {"method": "GET",  "path": "/loans/1", "status": 200, "answer": {"id": 1, "book_id": 1, "member": "ada@example.com", "due_on": "2030-01-15", "returned": false}},
+  {"method": "GET",  "path": "/loans/2", "status": 200, "answer": {"id": 1, "book_id": 1, "member": "ada@example.com", "due_on": "2030-01-15", "returned": false}},
+  {"method": "POST", "path": "/loans/1/return", "status": 200, "answer": {"id": 1, "book_id": 1, "member": "ada@example.com", "due_on": "2030-01-15", "returned": true}}
+]

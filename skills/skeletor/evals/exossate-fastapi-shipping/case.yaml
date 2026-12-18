@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: exossate-fastapi-shipping
+expected_outcome: |
+  A new folder beside parcelo holds a small runnable FastAPI app with the same modules and every endpoint (18: 13 HTTP including the three looped reports, 2 queue handlers, the nightly job, 2 manage commands) faked with fixed answers. It starts with no settings and no network. The unmounted legacy quote route, the README-only cancel route, and the debug route are called out. The original is untouched and none of its secrets or seed people appear.
+context:
+  scaffold_script: place-files.sh

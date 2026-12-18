@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: exossate-rust-cli
+expected_outcome: |
+  A new folder beside tally holds a Cargo workspace with the same two crates. All 8 commands run and print a fixed answer, including nested invoice commands and hidden reindex. The Store and RateSource traits survive as ports with fakes; mail and rsync are gone. It builds, its smoke test passes, and the original is untouched.
+context:
+  scaffold_script: place-files.sh

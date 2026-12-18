@@ -1,0 +1,8 @@
+DATABASE_URL=postgresql+psycopg://parcelo:moss-kettle-9921@db.internal.parcelo.example:5432/parcelo
+REDIS_URL=redis://cache.internal.parcelo.example:6379/0
+JWT_SECRET=plum-anchor-violet-7714
+STRIPE_API_KEY=stripe-live-placeholder-58213
+STRIPE_WEBHOOK_SECRET=hook-lantern-40718
+CARRIER_BASE_URL=https://carrier-gw.parcelo.example/v3
+CARRIER_TOKEN=otter-maple-3302
+ENABLE_DEBUG_ROUTES=false

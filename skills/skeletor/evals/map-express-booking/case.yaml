@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: map-express-booking
+expected_outcome: |
+  One new document in deskly/docs maps the app: parts, ports, entry points, and all 19 endpoints with full paths (16 HTTP including the eight that mountResource generates, the websocket, the sweep job, static files). It reports that the admin export route is never mounted although the README advertises it, and that docs/architecture.md says server-sent events where the code uses a websocket. No skeleton and no other file is made.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,7 @@
+[workspace]
+resolver = "2"
+members = ["crates/tally-core", "crates/tally-cli"]
+
+[workspace.package]
+version = "0.6.0"
+edition = "2021"

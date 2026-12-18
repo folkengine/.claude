@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: example-event-driven-ts
+expected_outcome: |
+  A runnable Fastify app in ./event-driven-ts with a web process and a worker process that share only types, events, the queue, and the ports. POST /loans publishes LoanStarted and the worker sends the mail.

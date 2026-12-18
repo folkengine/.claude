@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: example-modular-monolith-python
+expected_outcome: |
+  The answer names the modular monolith and says why it fits, then builds a runnable FastAPI app split first by subject (catalog, lending, notices), where modules use each other only through their front doors.

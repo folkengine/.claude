@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: example-hexagonal-rust
+expected_outcome: |
+  A runnable axum app in ./hexagonal-rust with a core that owns its ports, adapters on both sides, and main as the only place that knows both. A command-line way in and the HTTP way in call the same use case.
