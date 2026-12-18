@@ -150,6 +150,50 @@ the same file). One line per runtime/tool the stack file names in its
 scaffold time (current stable, or the user's explicit pin) — never write a
 version from memory.
 
+### Every line must be installed
+
+A line the developer's version manager cannot serve breaks that tool in the
+repo: asdf answers `No version is set for command python3` for every call
+through its shim, and does not fall back to another install. `make ayce` often does not see
+this (Python's gate runs through `uv run`, which brings its own interpreter),
+so the gate stays green on a repo where plain `python3` is dead. Check it
+directly, each time this file is written or a line in it changes — Scaffold,
+Update's version propagation, and gap-check item 7:
+
+```
+asdf plugin list | grep -qx <tool>      # no plugin → no shim → nothing breaks; skip the line
+asdf where <tool> <version>             # exit 0 = installed, non-zero = not
+```
+
+(mise: `mise where <tool>@<version>`. Neither manager on the machine → skip
+the check and say so; the file still serves other developers and CI.)
+
+"Current stable" is the usual cause. The answer comes from the wider world
+(`uv python list`, `asdf list all <tool>`), not from what this machine holds,
+so it is often one patch ahead of the newest installed version.
+
+For each line that fails, ask the user — one question, two options — and
+never leave the line as it is:
+
+1. **Install it:** `asdf install <tool> <version>` (mise: `mise install`).
+   Say that it can take minutes; asdf builds Python from source. Run it only
+   on this answer.
+2. **Use the newest installed version of the same series:** take it from
+   `asdf list <tool> <series>` (e.g. `asdf list python 3.14`). Recommend this
+   one when the other locations in the consistency set name only the series
+   (Python's `.python-version`, CI matrix, and image tag all say `3.14`):
+   they still agree, and nothing has to be built.
+
+Whichever version wins goes to every location in the consistency set, at the
+precision that location uses. Run the probe again afterwards, and run the
+tool itself once from the repo folder (`python3 --version`) — that is the
+check that would have caught this.
+
+When reading a list of available versions, keep only final releases of the
+normal build. `asdf latest python 3.14` can answer `3.14.11t`, the
+free-threaded build; filter with a pattern such as
+`grep -E '^3\.14\.[0-9]+$'`.
+
 State the version-consistency rule in `CLAUDE.md` (§ CLAUDE.md skeleton
 handles the placement) and re-verify it on every `/dev-playbook update` run.
 In the generated `CLAUDE.md`, do not paste the generic wording — **enumerate
@@ -629,7 +673,7 @@ item, from the section named in the table — never a second definition.
 | 4 | `CONTRIBUTING.md` | file absent | Copy `assets/CONTRIBUTING.md.tmpl`, substitute. |
 | 5 | `.editorconfig` | file absent | § Files every scaffold gets. |
 | 6 | `.idea/` ignore | `.gitignore` absent, or has no `.idea/` line | Append the `.idea/` line (create `.gitignore` from the stack probe if absent). |
-| 7 | `.tool-versions` | file absent | § .tool-versions, with the versions the repo already uses. |
+| 7 | `.tool-versions` | file absent | § .tool-versions, with the versions the repo already uses: the series comes from the repo's own pins (manifest floor such as `requires-python`, the stack's pin file, the CI matrix), never a newer series; a tool the repo does not pin takes the version in use on this machine. Then the installed check, so the new file does not break a shim. |
 | 8 | Makefile phases | no `Makefile`, or no `default: ayce`, or any of the seven phase targets absent | No Makefile → § Makefile contract in full. Otherwise add only the absent targets; keep every existing recipe. |
 | 9 | `make betterleaks` | no `betterleaks:` target | Append § Makefile contract → The `betterleaks` target. |
 | 10 | `make open` | no `open:` target | Append § Makefile contract → The `open` target. |

@@ -45,7 +45,10 @@ roster. Never read more than one stack file per run.
    Native tool must be installed, else STOP and report the install command
    (prefer `mise install`). `betterleaks` must be installed too, because
    `make ayce` runs it; else STOP and report `brew install betterleaks`. Resolve every version now (ask the toolchain,
-   e.g. `rustup check`, `uv python list`; never guess from memory).
+   e.g. `rustup check`, `uv python list`; never guess from memory). Check that
+   the version manager has each resolved version (baseline.md,
+   § .tool-versions → Every line must be installed); a version it lacks
+   breaks that tool's shim in the new repo, and `make ayce` may not notice.
 3. **Native init** — run the stack's init command (stack file, section Init).
 4. **Layer** — apply baseline layers (baseline.md) then stack layer
    (stack file, sections Config/Gate/CI). Order: baseline files → AI files →
@@ -83,8 +86,10 @@ roster. Never read more than one stack file per run.
    (image tag where the family encodes the language version; otherwise the
    postCreateCommand/feature pin — see baseline.md § Devcontainer), and
    manifest pins; the stack file names any it adds (Python adds
-   `.python-version`). Enumerate the set from the stack file rather than
-   assuming a count. Bump GitHub Actions `uses:` versions too.
+   `.python-version`). A changed `.tool-versions` line gets the installed
+   check (baseline.md, § .tool-versions → Every line must be installed).
+   Enumerate the set from the stack file rather than assuming a count. Bump
+   GitHub Actions `uses:` versions too.
 5. **Update dependencies** — run the stack file's Update-section commands.
 6. **Drift check** — for each generated file the stack file defines a
    drift probe for (its Update section names them), regenerate what the

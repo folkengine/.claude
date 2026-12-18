@@ -48,7 +48,10 @@ file's Config files / Quality gate / CI sections) → `.okf/` seeding.
      and baseline owns `.gitignore` generation.
 2. Resolve the **Python version** at scaffold time — never hardcode one
    from memory. Ask the user for a floor (e.g. "must run on the LTS distro
-   Python", "needs 3.12+ for X") otherwise use current stable. Pin it:
+   Python", "needs 3.12+ for X") otherwise use current stable. `uv python
+   list` names versions uv can download, which is often one patch ahead of
+   what asdf/mise has installed — uv does not care, the `python3` shim does
+   (baseline.md, § .tool-versions → Every line must be installed). Pin it:
 
    ```
    uv python pin <resolved-version>
