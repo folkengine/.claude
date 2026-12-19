@@ -458,12 +458,12 @@ it exists so that eight stack files do not each carry their own.
 | Action | Last-known-good major | Verified |
 |---|---|---|
 | `actions/checkout` | `v7` | 2026-11-28 |
-| `actions/setup-go` | `v7` | 2026-08-09 |
+| `actions/setup-go` | `v7` | 2026-12-19 |
 | `actions/setup-node` | `v7` | 2026-08-09 |
 | `actions/setup-java` | `v5` | 2026-08-09 |
 | `actions/cache` | `v6` | 2026-08-09 |
 | `astral-sh/setup-uv` | `v10` | 2026-11-28 |
-| `golangci/golangci-lint-action` | `v9` | 2026-08-09 |
+| `golangci/golangci-lint-action` | `v10` | 2026-12-19 |
 | `gradle/actions/setup-gradle` | `v6` | 2026-08-09 |
 | `shivammathur/setup-php` | `v2` | 2026-08-09 |
 | `EmbarkStudios/cargo-deny-action` | `v2` | 2026-08-09 |

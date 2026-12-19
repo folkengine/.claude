@@ -17,9 +17,18 @@ file's Config files / Quality gate / CI sections) → `.okf/` seeding.
    go mod init <module path>
    ```
 
-   This also stamps a `go` directive in `go.mod` at whatever toolchain
-   version is installed locally — confirm it matches the resolved current
-   stable version from step 2 below rather than leaving a stale local one.
+   This also stamps a `go` directive in `go.mod` — but since Go 1.26 it is
+   **not** the installed version: toolchain `1.N.X` writes `go 1.(N-1).0`
+   (and a `1.N` pre-release writes `go 1.(N-2).0`). So always follow it
+   with:
+
+   ```
+   go get go@<resolved version>
+   ```
+
+   using the version resolved in step 3 below. Skipping this leaves
+   `go.mod` one minor behind `.tool-versions` and breaks baseline's
+   version-consistency rule on the first commit.
 2. Interview: **library or command?** (a repo may be both — ask which
    shape applies now; add the other later as needed).
    - Library: keep the package at the repo root. Write a starter file
@@ -58,7 +67,7 @@ through asdf/mise, and gets no `.tool-versions` line:
 | Tool | Role | How it's installed / invoked |
 |---|---|---|
 | `govulncheck` | dependency + standard-library vulnerability scanner | not installed persistently; invoked ephemerally via `go run golang.org/x/vuln/cmd/govulncheck@latest ./...`, see `bin/security-scan` below |
-| `pkgsite` | local doc-browsing server (interactive `godoc`-style UI) | optional, not part of the gate; run on demand via `go run golang.org/x/pkgsite/cmd/pkgsite@latest` |
+| `go doc -http` | local doc-browsing server (Go 1.25+; opens the docs in a browser) | built into the `golang` toolchain — nothing to install; optional, not part of the gate; run on demand via `go doc -http <package>` |
 
 Rationale notes (feed these one-line whys into
 `.okf/decisions/toolchain.md` during OKF seeding, do not restate them in
@@ -79,10 +88,16 @@ Rationale notes (feed these one-line whys into
   an `x/` tool, not part of the standard toolchain, so it is invoked
   ephemerally via `go run ...@latest` rather than kept as a persistent
   dependency or asdf-managed tool.
-- **pkgsite noted, not gated** — `## Quality gate`'s `docs` phase is a
-  compile/render *smoke check* only (see below), not full site
-  generation; `pkgsite` is how a developer actually browses rendered
-  docs locally, but it is not part of `ayce`.
+- **`go doc -http` noted, not gated** — `## Quality gate`'s `docs` phase
+  is a compile/render *smoke check* only (see below), not full site
+  generation; `go doc -http` (built in since Go 1.25, replacing the old
+  `go run .../pkgsite@latest` route) is how a developer actually browses
+  rendered docs locally, but it is not part of `ayce`.
+- **`modernize` linter + `go fix`** — Go 1.26 rebuilt `go fix` as the
+  home of Go's *modernizers* (rewrites to current idioms and library
+  APIs, without changing behavior). golangci-lint (v2.6+) ships the same
+  analyzer suite as the `modernize` linter, so `lint` flags old idioms
+  and `/dev-playbook update` runs `go fix ./...` to apply them.
 
 ## Config files
 
@@ -102,6 +117,7 @@ linters:
     - govet
     - staticcheck
     - revive
+    - modernize
 
 formatters:
   enable:
@@ -116,9 +132,14 @@ Notes:
   intent visible in the config file itself rather than relying on
   whatever golangci-lint's shipped defaults happen to be this release.
   `enable:` *adds* to the standard set; it does not replace it.
-- `revive` is the one addition beyond golangci-lint v2's defaults — it is
+- `revive` is an addition beyond golangci-lint v2's defaults — it is
   what catches undocumented exported identifiers (see `## CLAUDE.md
   addenda` below) and a broader style-lint set than `go vet` alone.
+- `modernize` (golangci-lint v2.6+) is the other addition — it flags code
+  that has a simpler modern form (newer language features and standard
+  library APIs). It is the same analyzer suite `go fix` applies; see
+  `## Update`. If the installed golangci-lint is older than v2.6, drop
+  this line rather than pinning an old linter set.
 
 Add Go-specific ignores to the shared `.gitignore` (baseline writes the
 file; these are the Go-specific lines):
@@ -193,8 +214,8 @@ Notes:
   resolve/render. This is intentionally the same "does it compile
   cleanly enough to document" bar as Rust's warning-free `cargo doc`,
   scaled to what `go doc` actually supports. For interactively *browsing*
-  rendered docs, use `pkgsite` (`## Toolchain`), which is not part of
-  this gate.
+  rendered docs, use `go doc -http` (`## Toolchain`), which is not part
+  of this gate. (Do not use `go tool doc`: Go 1.26 deleted it.)
 
 Write `bin/security-scan`'s body (baseline owns the shebang/`set -euo
 pipefail` skeleton and the `chmod +x` step):
@@ -320,7 +341,7 @@ baseline's "Definition of done" and "Knowledge bundle pointer" sections:
   usage.
 - Prefer runnable `Example` functions (`func ExampleFoo() { ... // Output:
   ... }`) for non-trivial public APIs — they double as documentation
-  rendered by `go doc`/`pkgsite` and as tests `go test` actually executes.
+  rendered by `go doc` and as tests `go test` actually executes.
 
 ### Go: Error Handling
 
@@ -370,7 +391,8 @@ On `/dev-playbook update` for a Go repo:
    requires, add anything newly needed, resync `go.sum`).
 2. Re-resolve the Go version if the user wants to raise the floor (e.g.
    to pick up a new language feature); otherwise leave `go.mod`'s `go`
-   directive untouched.
+   directive untouched. To raise it, run `go get go@<version>` (not a
+   hand edit of `go.mod`), then `go mod tidy`.
 3. Propagate any version change across all of this stack's
    version-consistency-rule locations, per baseline's propagation table:
    - `go.mod`'s `go` directive
@@ -379,9 +401,17 @@ On `/dev-playbook update` for a Go repo:
      go.mod`, so this one updates itself — just confirm it still points
      at `go.mod` and hasn't drifted to a hardcoded `go-version:`)
    - `.devcontainer/devcontainer.json`'s image tag
-4. Run `make security-scan` after any dependency-version change — catches
+4. Run `go fix ./...` (Go 1.26+) to apply the modernizers for the
+   module's `go` version — rewrites to current idioms and library APIs
+   that do not change behavior. Show the user the diff; it is part of
+   this update, not a separate change. Each Go release can add or drop
+   modernizers, so re-run it on every toolchain bump.
+5. Run `make fmt` after any toolchain bump, before the gate — a new
+   `gofmt`/gofumpt can re-align code that was already formatted (Go 1.27
+   did), and `lint` fails on unformatted files.
+6. Run `make security-scan` after any dependency-version change — catches
    newly introduced advisories in the updated module graph before they
    land. (This is the same `bin/security-scan` script from `## Quality
    gate` — don't invoke `govulncheck` directly here either.)
-5. Run `make ayce` and confirm it is green before considering the update
+7. Run `make ayce` and confirm it is green before considering the update
    done.
