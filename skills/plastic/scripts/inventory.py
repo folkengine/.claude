@@ -239,6 +239,23 @@ class Makefile:
             start = cursor + 1
         return calls
 
+    # `make marathon 10000`: the Makefile asks which target comes first, then reads the words after it.
+    FIRST_GOAL = r"\$\(firstword\s+\$\(MAKECMDGOALS\)\)"
+    ASKS_FIRST_GOAL = re.compile(rf"^\s*(?:else\s+)?(ifn?eq)\b(.*{FIRST_GOAL}.*)$", re.M)
+    READS_LATER_GOALS = re.compile(r"^[^#\n]*\$\((?:word|wordlist)\s+2\b.*MAKECMDGOALS", re.M)
+
+    def goals(self, words: list[str]) -> list[str]:
+        """The words of a make command that name targets, without the arguments of the first one."""
+        if len(words) < 2 or not self.READS_LATER_GOALS.search(self.text_all):
+            return words
+        for kind, condition in self.ASKS_FIRST_GOAL.findall(self.text_all):
+            # `ifneq (,$(filter a b,...))` is true for a and b; a plain `ifneq` is true for all others.
+            if (kind == "ifneq") == bool(re.search(r"\$\(filter\s", condition)):
+                names = re.sub(self.FIRST_GOAL, " ", condition)
+                if words[0] in re.findall(r"[\w./-]+", re.sub(r"\$\(filter\s", " ", names)):
+                    return words[:1]
+        return words
+
     @property
     def default(self) -> str | None:
         return self.default_goal or self.first_target
@@ -1035,7 +1052,7 @@ class Report:
         names = [name for name in makefile.targets if not makefile.is_file_target(name)]
         for mention in self.docs.make_mentions:
             if not mention["dir"] and not mention["file"]:
-                names += [name for name in mention["targets"]
+                names += [name for name in makefile.goals(mention["targets"])
                           if name != "(default)" and name not in makefile.targets]
         for name in dict.fromkeys(names):
             result = self.runner.run(name, timeout)
@@ -1053,7 +1070,7 @@ class Report:
                     broken.append({**mention, "target": mention["file"], "why": f"no file {mention['file']}"})
                     continue
                 parsed = Makefile(other.resolve(), self.root)
-                for name in mention["targets"]:
+                for name in parsed.goals(mention["targets"]):
                     if name != "(default)" and name not in parsed.targets:
                         broken.append({**mention, "target": name, "why": f"not defined in {mention['file']}"})
                 continue
@@ -1063,7 +1080,7 @@ class Report:
                 if not exists:
                     broken.append({**mention, "why": f"no Makefile in {mention['dir']}"})
                 continue
-            for name in mention["targets"]:
+            for name in makefile.goals(mention["targets"]) if makefile else mention["targets"]:
                 if name == "(default)":
                     if not makefile:
                         broken.append({**mention, "why": "no Makefile"})

@@ -393,6 +393,29 @@ class DocCommands(RepoCase):
         self.docs("make -j 4 nope", "make --directory=gone x")
         self.assertEqual(self.broken(), ["nope", "no Makefile in gone"])
 
+    def test_words_a_target_takes_as_arguments(self):
+        conditions = ("ifeq (marathon,$(firstword $(MAKECMDGOALS)))", "ifeq ($(firstword $(MAKECMDGOALS)),marathon)",
+                      'ifeq "marathon" "$(firstword $(MAKECMDGOALS))"',
+                      "ifneq (,$(filter soak marathon,$(firstword $(MAKECMDGOALS))))")
+        words = ("$(word 2,$(MAKECMDGOALS))", "$(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))")
+        self.docs("make marathon 10000", "make marathon", "make test nope", "make 20000")
+        for condition in conditions:
+            for word in words:
+                with self.subTest(condition=condition, word=word):
+                    self.write("Makefile", f"{condition}\n  HANDS := {word}\n  $(eval $(HANDS):;@:)\nendif\n"
+                                           "marathon:\n\t@true\ntest:\n\t@true\n")
+                    for args in ((), ("--trust-makefile",)):
+                        data = self.inventory(*args)
+                        self.assertEqual([b["target"] for b in data["broken_promises"]], ["nope", "20000"])
+
+    def test_extra_words_are_targets_when_the_makefile_does_not_read_them(self):
+        self.docs("make marathon nope")
+        for condition, value in (("ifeq (marathon,$(firstword $(MAKECMDGOALS)))", "1"),
+                                 ("ifneq (marathon,$(firstword $(MAKECMDGOALS)))", "$(word 2,$(MAKECMDGOALS))")):
+            with self.subTest(condition=condition):
+                self.write("Makefile", f"{condition}\n  HANDS := {value}\nendif\nmarathon:\n\t@true\n")
+                self.assertEqual(self.broken(), ["nope"])
+
     def test_programs_whose_name_starts_with_make(self):
         self.docs("maker deploy", "makensis setup.nsi", "make-it so")
         self.assertEqual(self.broken(), [])

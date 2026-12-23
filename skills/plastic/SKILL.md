@@ -114,6 +114,10 @@ Read all of it. Then close its gaps yourself:
 - **Commands outside make and cargo are yours to check:** `npm run z` needs
   script `z`, `python -m x` needs module `x`, and an app flag the docs show
   (`--variant plo`) must exist in the CLI definition.
+- **One problem often sits in several files.** When you find one (a feature that
+  is gone, an old command), search the whole repo for it (`git grep`) and read
+  the neighbours of the file, such as the other guides with the same name
+  prefix. List every file in the finding, so the fix covers all of them.
 - **"Other docs" hits are leads, not findings.** An EPIC or plan that names a
   target it intends to add is not a broken promise. A how-to or quick-start
   guide under `docs/` that a reader would follow is. Open each hit before you
@@ -232,6 +236,9 @@ Rules for fixing:
   fixed in its docs. A target that looks dead is reported, not deleted.
 - **Edit README lines; do not rewrite README sections.** The prose belongs to
   the author.
+- **Fix every copy.** Before you mark a finding Fixed, search the repo for the
+  same problem again. Fix each copy the finding covers, and name any you leave
+  and why.
 - **Take versions from the repo's pins, never from memory.**
 - **Follow the repo's own change rules.** If its `CLAUDE.md` asks for a version
   bump or a changelog entry for this kind of change, do it. Docs-only edits are
@@ -247,6 +254,7 @@ Never run a state-changing git command yourself.
 | Mistake | Fix |
 |---|---|
 | Treating every "other docs" hit as a broken promise | Plans and history name future targets. Open each hit; only a guide a reader would follow counts |
+| Fixing two of four guides that name the same dead feature | Search the repo for the problem first; list every file in the finding |
 | Checking only what the script checks | The script covers make, cargo, env vars and tracked files. You check other commands, app flags, and config files the code must load |
 | Trusting that a documented config file works | Find the code that loads it. No caller means a broken promise |
 | Reading only exit codes in run mode | "0 tests, ok" is a failure. Read the output |
