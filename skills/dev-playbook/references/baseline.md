@@ -269,7 +269,7 @@ Scaffold preflight checks for it. In CI, `security.yaml` installs it
 
 - betterleaks missing → prints where to get it, exits 1.
 - betterleaks present → scans git history (`betterleaks git`) inside a work
-  tree, or plain files (`betterleaks dir`) before `git init`, and writes
+  tree, or plain files (`betterleaks fs`) before `git init`, and writes
   `docs/betterleaks/<YYYY-MM-DD>-betterleaks.json`. Exits 1 when it finds
   leaks; the report is still written.
 
@@ -343,18 +343,24 @@ fi
 report_dir=docs/betterleaks
 report="$report_dir/$(date +%Y-%m-%d)-betterleaks.json"
 mkdir -p "$report_dir"
+rm -f "$report"  # a second run today must not pass off the first run's report
 
 # Scan history when this is a git work tree; plain files before `git init`.
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   mode=git
 else
-  mode=dir
+  mode=fs
 fi
 
+# betterleaks 2.x: `fs` replaces 1.x's `dir`, and --output replaces its
+# --report-format / --report-path.
 status=0
-betterleaks "$mode" . --no-banner --redact \
-  --report-format json --report-path "$report" || status=$?
-echo "secrets-scan: report written to $report" >&2
+betterleaks "$mode" . --no-banner --redact --output "$report" || status=$?
+if [ -f "$report" ]; then
+  echo "secrets-scan: report written to $report" >&2
+else
+  echo "secrets-scan: no report written (betterleaks exit $status)" >&2
+fi
 exit "$status"
 ```
 
