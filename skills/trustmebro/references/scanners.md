@@ -38,20 +38,36 @@ Record the version of each (`<tool> --version`).
 
 ### betterleaks (or gitleaks) — secrets, working tree and history
 
+The flags depend on the version (`betterleaks --version`). Homebrew installs
+2.x, so host mode normally uses these:
+
+```bash
+# history (only when git is safe to run in $R — see SKILL.md rule 4)
+betterleaks git "$R" --no-banner --redact --no-allow-signatures \
+  --output "$W/secrets-git.json"
+# working tree, including untracked files
+betterleaks fs "$R" --no-banner --redact --no-allow-signatures \
+  --output "$W/secrets-dir.json"
+```
+
+2.x never loads a config or ignore file from the target by itself. Its report
+is an object, with the leaks under `findings`. `fs` also looks inside `.git`: a
+hit under `.git/objects/` repeats one from the history scan, so count it once.
+
+The sandbox image pins betterleaks 1.x, which takes the older flags. gitleaks
+takes them too (`gitleaks git` / `gitleaks dir`):
+
 ```bash
 EMPTY=$(mktemp -d)     # so the target's .betterleaksignore/.gitleaksignore is not used
-# history (only when git is safe to run in $R — see SKILL.md rule 4)
 betterleaks git "$R" --no-banner --redact --ignore-gitleaks-allow \
   -i "$EMPTY" -f json -r "$W/secrets-git.json"
-# working tree, including untracked files
 betterleaks dir "$R" --no-banner --redact --ignore-gitleaks-allow \
   -i "$EMPTY" -f json -r "$W/secrets-dir.json"
 ```
 
-Never pass `--unsafe-auto-load-config`, `--trust-local-git-config`, or
-`--validation`. Exit code 1 means "leaks found", not failure.
-
-gitleaks takes the same flags (`gitleaks git` / `gitleaks dir`).
+Never pass `--validate` or `--analyze` (2.x), or `--unsafe-auto-load-config`,
+`--trust-local-git-config` or `--validation` (1.x). Exit code 1 means "leaks
+found", not failure. Any other code, or no report file, means the scan failed.
 
 Triage: test fixtures, docs examples (`AKIAIOSFODNN7EXAMPLE`), and revoked
 keys are common. A secret still present at HEAD is worse than one deleted in
