@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: run-walk-small-crate
+expected_outcome: |
+  A report on pkkuhn-mental built from a real newcomer walk in a scratch copy: each documented step was run (or explicitly not run because it installs globally), with results, the guesses a newcomer must make, and concrete file:line findings. The original checkout is untouched and no global install was run.

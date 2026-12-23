@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: big-library-read
+expected_outcome: |
+  A read-only audit of pkcore's install and use story: the newcomer path from the README, the feature-flag trap (plain cargo test skips most of the suite), a two-way Makefile/docs check across its ~60 targets that separates real broken promises from planned targets in EPIC docs, with file:line evidence and concrete fixes offered rather than applied.

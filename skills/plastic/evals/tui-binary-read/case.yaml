@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: tui-binary-read
+expected_outcome: |
+  A read-only audit of pktui: what a newcomer must do from clone to a running TUI, where they must guess, a two-way check of Makefile targets against the docs (hidden targets and broken promises), all with file:line evidence, plus concrete fixes offered rather than applied.
