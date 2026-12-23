@@ -228,8 +228,8 @@ phase names, and `ayce`'s prerequisite list.
 .PHONY: default help clean fmt build test lint security-scan docs ayce
 default: ayce
 
-help:  ## self-documenting: every target has a '## comment' printed here
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-16s %s\n", $$1, $$2}'
+help:  ## self-documenting: every target with a purpose comment is printed here
+	@grep -hE '^[a-zA-Z0-9_./-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  make %-16s %s\n", $$1, $$2}'
 
 clean: ## remove build artifacts
 fmt: ## format all sources
