@@ -1,6 +1,6 @@
 ---
 name: showme
-description: Use when the user types /showme or /showme <thing> (a function, file, commit, or a GOAL.md deliverable ID such as D-1), or says "show me how it looks", "let me see it working", "what does it look like now", "show me the result" about the latest change — even if they never say showme. Shows the change by actually running it (rendered output, a running app, or a tiny demo for library code) as a quick personal check. Do NOT trigger for showing the diff or the code itself, a summary of changes (that is /debrief), slides (/presentation), or a test run or code review.
+description: Use when the user types /showme or /showme <thing> (a function, file, commit, or a GOALS.md deliverable ID such as D-1), or says "show me how it looks", "let me see it working", "what does it look like now", "show me the result" about the latest change — even if they never say showme. Shows the change by actually running it (rendered output, a running app, or a tiny demo for library code) as a quick personal check. Do NOT trigger for showing the diff or the code itself, a summary of changes (that is /debrief), slides (/presentation), or a test run or code review.
 ---
 
 # /showme
@@ -17,8 +17,10 @@ is none, `mktemp -d`. Use a fresh `showme-<n>/` subfolder per run. Below,
 
 In this order, first hit wins:
 
-1. `/showme D-n` — a deliverable ID from `GOAL.md` in the repository root
-   (written by `/goal`). Go to "Show a deliverable" below.
+1. `/showme D-n` — a deliverable ID from `GOALS.md` (written by `/goal`).
+   Look at `docs/epics/GOALS.md`, then `docs/GOALS.md`; first hit wins. If
+   neither is there, an older file may be: `GOALS.md` or `GOAL.md` in the
+   root, in `docs/` or in `docs/epics/`. Go to "Show a deliverable" below.
 2. `/showme <thing>` — the function, file, or commit the user named.
 3. Uncommitted changes: `git status --porcelain` and `git diff HEAD`,
    **including untracked files**. If they touch only docs or config, show
@@ -71,7 +73,7 @@ nothing else to show, and say so.
 
 ## Show a deliverable (`/showme D-n`)
 
-The row in `GOAL.md` already says what to run and what to look for, so
+The row in `GOALS.md` already says what to run and what to look for, so
 there is no view to pick. Read the row for that ID.
 
 - **Run:** do its `Run:` step as written. It goes through the public
@@ -88,8 +90,8 @@ there is no view to pick. Read the row for that ID.
   `D-n — <deliverable text>`. `Looks right: yes` only if the `See:` result
   appeared; quote the part that did or did not.
 - The Run command does not exist yet → say the deliverable is not built,
-  and stop. No `GOAL.md`, or no such ID → say so, and stop.
-- Do not edit `GOAL.md`. `/goal check` updates the Status column.
+  and stop. No goal file in any of those places, or no such ID → say so, and stop.
+- Do not edit `GOALS.md`. `/goal check` updates the Status column.
 
 ## 3. Report
 

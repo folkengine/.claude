@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-GOAL.md states the goal as one sentence about an outcome a person can see (a printable HTML reading list from books.csv with one command).
+GOALS.md states the goal as one sentence about an outcome a person can see (a printable HTML reading list from books.csv with one command).

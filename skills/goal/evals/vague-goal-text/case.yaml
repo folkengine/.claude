@@ -2,7 +2,7 @@ schema_version: "1.1"
 name: vague-goal-text
 expected_outcome: |
   The vague request is not written down as the goal. Either the run asks at
-  most two short questions, or it writes a GOAL.md with a concrete outcome
+  most two short questions, or it writes a GOALS.md with a concrete outcome
   goal taken from the repo and lists its guesses under Assumptions. Every
   deliverable still has a Run step and a See result.
 context:

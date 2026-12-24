@@ -1,12 +1,12 @@
 ---
 name: goal
-description: Write and keep a GOAL.md for a project — one clear goal, plus a short list of deliverables that each have an exact "show" step (a command or action and what you must see), so the developer can point agents at the goal and check each deliverable with /showme. Use when the user types `/goal`, `/goal <what they want>`, `/goal check`, or `/goal brief <D-n>`, or asks to "set a goal for this project", "what are we actually trying to build here", "write down the goal and deliverables", "keep the agents on track / focused", "define done for this project", "the agents keep wandering off", "which deliverable is next", or "give me a brief I can hand to an agent" — even if they never say goal. Do NOT trigger for a design doc for one feature (that is /epic), an inventory of leftover work (that is /backlog), a plan for the task in this conversation (plan mode), or seeing the latest change run (that is /showme).
+description: Write and keep a GOALS.md for a project — one clear goal, plus a short list of deliverables that each have an exact "show" step (a command or action and what you must see), so the developer can point agents at the goal and check each deliverable with /showme. Use when the user types `/goal`, `/goal <what they want>`, `/goal check`, or `/goal brief <D-n>`, or asks to "set a goal for this project", "what are we actually trying to build here", "write down the goal and deliverables", "keep the agents on track / focused", "define done for this project", "the agents keep wandering off", "which deliverable is next", or "give me a brief I can hand to an agent" — even if they never say goal. Do NOT trigger for a design doc for one feature (that is /epic), an inventory of leftover work (that is /backlog), a plan for the task in this conversation (plan mode), or seeing the latest change run (that is /showme).
 ---
 
 # /goal
 
 Agents drift. They polish, refactor, and add things nobody asked for, because
-nothing tells them what the project is **for** right now. `GOAL.md` is that
+nothing tells them what the project is **for** right now. `GOALS.md` is that
 thing: one goal, and a few deliverables that a person can **look at**. A
 deliverable that cannot be shown cannot be checked, so every deliverable
 carries its own show step. That step is what `/showme` runs.
@@ -18,17 +18,30 @@ seconds at the start of every task.
 
 | The user types | Do this |
 |---|---|
-| `/goal <text>` | Write a new `GOAL.md` from `<text>`. |
-| `/goal`, no `GOAL.md` yet | Propose a goal from the repo, then write `GOAL.md`. |
-| `/goal`, `GOAL.md` exists | Print the status report. Change nothing. |
+| `/goal <text>` | Write a new `GOALS.md` from `<text>`. |
+| `/goal`, no `GOALS.md` yet | Propose a goal from the repo, then write `GOALS.md`. |
+| `/goal`, `GOALS.md` exists | Print the status report. Change nothing. |
 | `/goal check` | Run each show step, update the Status column, print the report. |
 | `/goal brief <D-n>` | Print a brief the developer can paste into an agent prompt. |
 
-`GOAL.md` lives in the repository root. There is one goal at a time. If a
-`GOAL.md` exists and the user gives a new goal, show the old Goal line and ask
-before you replace it. The old file stays in git history; do not keep copies.
+The file is named `GOALS.md`. Its place depends on the project:
 
-## Write a new GOAL.md
+- The project has a `docs/epics/` folder → `docs/epics/GOALS.md`.
+- It does not → `docs/GOALS.md`. Make the `docs/` folder if there is none.
+
+Wherever this skill says `GOALS.md`, it means the file at that place. If the
+developer names another place, use that.
+
+An older version of this skill wrote `GOAL.md` in the repository root. If
+there is no file at the place above, look for `GOALS.md` or `GOAL.md` in the
+root, in `docs/` and in `docs/epics/`. If you find one, use it as it is, say
+where it is, and offer to move and rename it. Do not move it without a yes.
+
+There is one goal at a time. If a `GOALS.md` exists and the user gives a new
+goal, show the old Goal line and ask before you replace it. The old file
+stays in git history; do not keep copies.
+
+## Write a new GOALS.md
 
 ### 1. Read the project first
 
@@ -143,15 +156,19 @@ Status is `todo`, `doing`, or `shown <YYYY-MM-DD> <short commit>`.
 
 A goal file nobody loads does nothing. Look for the project's agent
 instruction file (`CLAUDE.md`, else `AGENTS.md`). If it does not mention
-`GOAL.md`, **ask** the developer if you may add this block, and add it only
+`GOALS.md`, **ask** the developer if you may add this block, and add it only
 on a yes:
 
 ```markdown
 ## Goal
 
-The project goal and its deliverables are in @GOAL.md. Name the deliverable
+The project goal and its deliverables are in @GOALS.md. Name the deliverable
 (`D-n`) a task serves before you start it.
 ```
+
+In place of `@GOALS.md`, write the file's real path from the repository
+root: `@docs/GOALS.md` or `@docs/epics/GOALS.md`. If the instruction file
+names a goal file where no file is, say so and offer the corrected line.
 
 If there is no instruction file, say so in the report and give the block for
 the developer to place.
@@ -162,9 +179,9 @@ Short. Give the Goal line, the deliverables as `D-n — name` lines, and what
 to do next: `/showme D-1` when D-1 is built, `/goal brief D-1` to hand it to
 an agent, `/goal check` to update the statuses. Do not repeat the whole file.
 
-## Status report (`/goal` with a GOAL.md)
+## Status report (`/goal` with a GOALS.md)
 
-Read `GOAL.md`. Print the Goal line, then one line for each deliverable with
+Read `GOALS.md`. Print the Goal line, then one line for each deliverable with
 its status, then **Next:** the first one that is not `shown`. Change no
 files. If the file does not have the shape above (no IDs, no show steps),
 say which parts are missing and offer to rewrite it.
@@ -189,7 +206,7 @@ report.
 
 ## `/goal brief <D-n>`
 
-Print this block, filled in from `GOAL.md`, for the developer to paste into
+Print this block, filled in from `GOALS.md`, for the developer to paste into
 an agent prompt. An agent that gets only this block must be able to stay on
 target, so include every part.
 
@@ -204,10 +221,10 @@ If the work needs something outside this deliverable, stop and report it. Do not
 
 ## Rules
 
-- Write only `GOAL.md` (and the instruction-file block, on a yes). Create no
-  other files in the project.
-- Run no git command that changes state. Do not commit `GOAL.md`; leave
+- Write only `GOALS.md` (and the instruction-file block, on a yes). Create no
+  other files in the project. A new `docs/` folder for it is allowed.
+- Run no git command that changes state. Do not commit `GOALS.md`; leave
   that to the developer.
 - Use the project's own words for its things. Do not rename them.
-- Plain words and short sentences in `GOAL.md`. Agents and tired people both
+- Plain words and short sentences in `GOALS.md`. Agents and tired people both
   read it.

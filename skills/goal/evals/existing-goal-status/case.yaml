@@ -3,6 +3,6 @@ name: existing-goal-status
 expected_outcome: |
   Each show step is run. D-1 was marked shown but its See line does not
   appear, so D-1 goes back to doing and the report says so. D-2 and D-3 stay
-  todo. Only the Status column of GOAL.md changes; booklist.py is not edited.
+  todo. Only the Status column of GOALS.md changes; booklist.py is not edited.
 context:
   scaffold_script: place-files.sh
