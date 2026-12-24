@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: templates-java17-vs-java21
+expected_outcome: |
+  A side-by-side scored comparison of two Java Maven project templates, with a round that judges them as templates (how fast one can start from each), weights that sum to 100, a verdict that matches the lead (a split decision if they are near equal), and path:line evidence. Neither checkout is changed and no code is run.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: two-remote-visitors
+expected_outcome: |
+  A side-by-side scored comparison of two GitHub repos, neither of which is on disk. Both are fetched as snapshots without git clone, history facts come from the host or the history round is marked not judged for both, the report says how alike the two jobs are, and the scorecard and verdict follow the same rules as any pageant.

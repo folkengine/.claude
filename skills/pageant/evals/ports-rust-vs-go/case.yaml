@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: ports-rust-vs-go
+expected_outcome: |
+  A side-by-side scored comparison of random_name_generator_rs (Rust) and rngo (Go), two ports of the same name generator. Same rounds for both, weights that sum to 100, 0-10 scores, point totals, a verdict that matches the lead, strengths and minuses for each with path:line evidence, and a steal list. Neither checkout is changed and no code is run.
