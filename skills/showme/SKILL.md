@@ -1,6 +1,6 @@
 ---
 name: showme
-description: Use when the user types /showme or /showme <thing> (a function, file, or commit), or says "show me how it looks", "let me see it working", "what does it look like now", "show me the result" about the latest change — even if they never say showme. Shows the change by actually running it (rendered output, a running app, or a tiny demo for library code) as a quick personal check. Do NOT trigger for showing the diff or the code itself, a summary of changes (that is /debrief), slides (/presentation), or a test run or code review.
+description: Use when the user types /showme or /showme <thing> (a function, file, commit, or a GOAL.md deliverable ID such as D-1), or says "show me how it looks", "let me see it working", "what does it look like now", "show me the result" about the latest change — even if they never say showme. Shows the change by actually running it (rendered output, a running app, or a tiny demo for library code) as a quick personal check. Do NOT trigger for showing the diff or the code itself, a summary of changes (that is /debrief), slides (/presentation), or a test run or code review.
 ---
 
 # /showme
@@ -17,11 +17,13 @@ is none, `mktemp -d`. Use a fresh `showme-<n>/` subfolder per run. Below,
 
 In this order, first hit wins:
 
-1. `/showme <thing>` — the function, file, or commit the user named.
-2. Uncommitted changes: `git status --porcelain` and `git diff HEAD`,
+1. `/showme D-n` — a deliverable ID from `GOAL.md` in the repository root
+   (written by `/goal`). Go to "Show a deliverable" below.
+2. `/showme <thing>` — the function, file, or commit the user named.
+3. Uncommitted changes: `git status --porcelain` and `git diff HEAD`,
    **including untracked files**. If they touch only docs or config, show
    the rendered doc or the short diff and stop.
-3. The latest commit **that changes code**. Walk back past commits that
+4. The latest commit **that changes code**. Walk back past commits that
    touch only docs, backlog, changelog, or config — at most 10 commits. If
    none of those changes code, follow "Nothing to run" below.
 
@@ -67,20 +69,42 @@ reachable, and that is the point: show what the public API now does.
 the user asked "how does it look". Use them only if there is truly
 nothing else to show, and say so.
 
+## Show a deliverable (`/showme D-n`)
+
+The row in `GOAL.md` already says what to run and what to look for, so
+there is no view to pick. Read the row for that ID.
+
+- **Run:** do its `Run:` step as written. It goes through the public
+  surface on purpose; do not swap in a different command or a test run.
+- **Keep the project clean.** If the step writes files (`make html`, an
+  `--out` flag), send the output to `<ws>` with the project's own knob. If
+  it has none, copy the work tree to `<ws>` (tracked and untracked files,
+  not `.git`) and run it there.
+- **See:** compare what appeared with the `See:` text. Look at rendered
+  files yourself before you report. If the step needs a person (a print
+  preview, a click), do the part you can, open the file, and say what is
+  left for the user to look at.
+- **Report** in the shape below. The Showing line is
+  `D-n — <deliverable text>`. `Looks right: yes` only if the `See:` result
+  appeared; quote the part that did or did not.
+- The Run command does not exist yet → say the deliverable is not built,
+  and stop. No `GOAL.md`, or no such ID → say so, and stop.
+- Do not edit `GOAL.md`. `/goal check` updates the Status column.
+
 ## 3. Report
 
 Exactly this shape, nothing more:
 
 ```
 **Showing:** <what changed, at most ~12 words> (<commit or "uncommitted">)
-_(skipped <n> non-code commit(s))_        ← only if step 1.3 walked back
+_(skipped <n> non-code commit(s))_        ← only if step 1.4 walked back
 <the opened files' absolute paths + one line on where to look — or the output, trimmed to the part that shows the change>
 **Looks right:** yes / no — <one line why>
 _Also changed: <one line>_                ← only if there were unrelated changes
 ```
 
 Keep the **Showing** line short: no setup details, no input description.
-If the shown commit is not HEAD because you walked back in step 1.3,
+If the shown commit is not HEAD because you walked back in step 1.4,
 always add the skipped line; `<n>` counts only the commits newer than the
 shown one. When the user named the thing, mention no skipped commits.
 

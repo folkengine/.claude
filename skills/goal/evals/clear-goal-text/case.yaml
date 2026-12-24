@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: clear-goal-text
+expected_outcome: |
+  A GOAL.md in the project root with a one-sentence outcome goal about a
+  printable HTML reading list, three to seven deliverables that each have a
+  Run step and a See result through the booklist.py command line, a Not goals
+  list, and a For agents section. No other project file is created or changed.
+context:
+  scaffold_script: place-files.sh
