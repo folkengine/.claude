@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: three-remote-visitors
+expected_outcome: |
+  A side-by-side scored comparison of three GitHub repos, none of which is on disk. All three are fetched as snapshots without git clone, every round is scored for all three or for none, the scorecard has a column per repo and ranks the three, the verdict band follows the lead of first place over second place, and places under 5 points apart are reported as shared. The steal list has a part for each repo.

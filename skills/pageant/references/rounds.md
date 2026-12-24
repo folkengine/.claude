@@ -16,7 +16,7 @@ anchors.
 | 8 | Good. A careful stranger finds little to fix. |
 | 10 | A model of how to do it. You would show it to others. |
 
-Score the repo against the ladder, not against the other repo. Most real
+Score the repo against the ladder, not against the other repos. Most real
 repos land between 3 and 8. A 10 is rare; a 0 means the thing is not there.
 
 ## Standard rounds
@@ -59,7 +59,7 @@ cases the domain makes obvious.
 - **10:** Complete for its aim, and the hard parts of the domain are done
   right, with proof you can point at.
 
-For an apples-and-oranges pair, score each repo against its own aim.
+For an apples-and-oranges field, score each repo against its own aim.
 
 ### 3. Craft (20)
 
@@ -136,14 +136,15 @@ Renovate; open issues and how old; an "archived" or "unmaintained" notice.
 A finished small tool that needs no commits is not abandoned. Judge whether
 it still works with today's toolchain as far as its files show, not how often
 it changes. If one repo has no history you can see, mark this round not
-judged for both.
+judged for all.
 
 ## Ad hoc rounds
 
-Add one to three. Take them from what this pair's domain makes important and
-the standard rounds do not reach. Examples:
+Add one to three. Take them from what this field's domain makes important and
+the standard rounds do not reach. Examples (each holds for three or more
+repos of the kind as well as for two):
 
-| Pair | Ad hoc round |
+| Field | Ad hoc round |
 |---|---|
 | Two parsers or codecs | Speed and allocation (read the hot loop; cite benchmarks if the repo ships results) |
 | Two project templates | Time to start from it (how much must you delete or rename) |

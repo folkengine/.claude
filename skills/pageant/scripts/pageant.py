@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 """pageant.py: the two sums a /pageant needs, done the same way every time.
 
-  pageant.py tape  <repoA> <repoB> [--json]
-      The tale of the tape: the same countable facts for both repos, side by
+  pageant.py tape  <repo> <repo> [<repo> ...] [--json]
+      The tale of the tape: the same countable facts for every repo, side by
       side. Read only. It never builds, installs, or runs code from a repo.
 
-  pageant.py score --a NAME --b NAME "Round,weight,a,b" ["Round,weight,a,b" ...]
-      The scorecard: points per round, totals, and the verdict band.
-      A score is 0-10, or "-" for both when the round was not judged.
+  pageant.py score --names A,B[,C ...] "Round,weight,a,b[,c ...]" [...]
+      The scorecard: points per round, totals, standings, and the verdict
+      band. One score per repo, in the order of --names. A score is 0-10, or
+      "-" for every repo when the round was not judged.
+      For two repos, --a NAME --b NAME does the same as --names.
+
+Two to five repos.
 
 Standard library only.
 """
@@ -212,13 +216,19 @@ class Tape:
         return facts
 
     @staticmethod
-    def render(a, b):
-        keys = [k for k in a if k not in ("path", "name")]
-        keys += [k for k in b if k not in a and k not in ("path", "name")]
-        rows = [f"| Fact | {a['name']} | {b['name']} |", "|---|---|---|"]
+    def render(repos):
+        skip = ("path", "name")
+        keys = []
+        for facts in repos:
+            keys += [k for k in facts if k not in keys and k not in skip]
+        rows = [
+            "| Fact | " + " | ".join(f["name"] for f in repos) + " |",
+            "|---" * (len(repos) + 1) + "|",
+        ]
         for key in keys:
             label = key.replace("_", " ")
-            rows.append(f"| {label} | {a.get(key, 'n/a')} | {b.get(key, 'n/a')} |")
+            cells = " | ".join(str(f.get(key, "n/a")) for f in repos)
+            rows.append(f"| {label} | {cells} |")
         notes = [
             "",
             "Line counts are non-blank lines. Separate test files are found by "
@@ -227,10 +237,10 @@ class Tape:
             "so read before you rely on it. The folder name of a downloaded "
             "snapshot is not the repo's name: use the real name in the report.",
         ]
-        if a.get("git_history") != b.get("git_history"):
+        if len({f.get("git_history") for f in repos}) > 1:
             notes.append(
-                "Only one repo has git history here. Get the other's history "
-                "from its host, or do not judge history for either."
+                "Not every repo has git history here. Get the missing history "
+                "from the host, or do not judge history for any repo."
             )
         return "\n".join(rows + notes)
 
@@ -238,94 +248,160 @@ class Tape:
 class Scorecard:
     """Points from weights and 0-10 scores. The arithmetic is not yours to do."""
 
-    @staticmethod
-    def parse(row):
-        parts = [p.strip() for p in row.rsplit(",", 3)]
-        if len(parts) != 4:
-            raise ValueError(f'expected "Round,weight,a,b", got: {row}')
-        name, weight, a, b = parts
-        weight = float(weight)
-        if (a == "-") != (b == "-"):
-            raise ValueError(f'"{name}": judge a round for both repos or for neither')
-        if a == "-":
-            return name, weight, None, None
-        a, b = float(a), float(b)
-        if not (0 <= a <= 10 and 0 <= b <= 10):
-            raise ValueError(f'"{name}": scores go from 0 to 10')
-        return name, weight, a, b
+    EXTRA_SCORE = re.compile(r",\s*(-|\d+(\.\d+)?)$")
 
     @staticmethod
-    def render(name_a, name_b, rows):
+    def parse(row, count):
+        parts = [p.strip() for p in row.rsplit(",", count + 1)]
+        if len(parts) != count + 2:
+            raise ValueError(f'expected "Round,weight" and then {count} scores, got: {row}')
+        name, scores = parts[0], parts[2:]
+        if Scorecard.EXTRA_SCORE.search(name):
+            raise ValueError(f"more than {count} scores in: {row}")
+        try:
+            weight = float(parts[1])
+        except ValueError:
+            raise ValueError(f'expected "Round,weight" and then {count} scores, got: {row}')
+        blank = [s == "-" for s in scores]
+        if any(blank) and not all(blank):
+            raise ValueError(f'"{name}": judge a round for every repo or for none')
+        if all(blank):
+            return name, weight, None
+        try:
+            scores = [float(s) for s in scores]
+        except ValueError:
+            raise ValueError(f'"{name}": a score is a number from 0 to 10, or "-"')
+        if not all(0 <= s <= 10 for s in scores):
+            raise ValueError(f'"{name}": scores go from 0 to 10')
+        return name, weight, scores
+
+    @staticmethod
+    def row(cells):
+        return "| " + " | ".join(cells) + " |"
+
+    @staticmethod
+    def render(names, rows):
+        count = len(names)
         judged = [r for r in rows if r[2] is not None]
         if not judged:
             raise ValueError("no round was judged")
         declared = sum(r[1] for r in rows)
         live = sum(r[1] for r in judged)
         out = [
-            f"| Round | Weight | {name_a} | {name_b} | {name_a} pts | {name_b} pts | Sash |",
-            "|---|---|---|---|---|---|---|",
+            Scorecard.row(["Round", "Weight", *names, *(f"{n} pts" for n in names), "Sash"]),
+            "|---" * (2 * count + 3) + "|",
         ]
-        total_a = total_b = 0.0
-        sash_a = sash_b = 0
-        for name, weight, a, b in rows:
-            if a is None:
-                out.append(f"| {name} | {weight:g} | - | - | - | - | not judged |")
+        totals = [0.0] * count
+        sashes = [0] * count
+        for name, weight, scores in rows:
+            if scores is None:
+                out.append(Scorecard.row([name, f"{weight:g}", *["-"] * (2 * count), "not judged"]))
                 continue
             scaled = weight * 100 / live
-            pa, pb = scaled * a / 10, scaled * b / 10
-            total_a, total_b = total_a + pa, total_b + pb
-            if a > b:
-                sash, sash_a = name_a, sash_a + 1
-            elif b > a:
-                sash, sash_b = name_b, sash_b + 1
-            else:
+            points = [scaled * s / 10 for s in scores]
+            totals = [t + p for t, p in zip(totals, points)]
+            best = [i for i, s in enumerate(scores) if s == max(scores)]
+            if len(best) == 1:
+                sash = names[best[0]]
+                sashes[best[0]] += 1
+            elif len(best) == count:
                 sash = "tie"
-            out.append(
-                f"| {name} | {scaled:.1f} | {a:g} | {b:g} | {pa:.1f} | {pb:.1f} | {sash} |"
-            )
-        out.append(
-            f"| **Total** | **100** | | | **{total_a:.1f}** | **{total_b:.1f}** | "
-            f"{sash_a} to {sash_b} |"
-        )
-        lead = abs(total_a - total_b)
-        leader = name_a if total_a > total_b else name_b
-        if lead < 5:
+            else:
+                sash = "tie: " + ", ".join(names[i] for i in best)
+            out.append(Scorecard.row([
+                name, f"{scaled:.1f}", *(f"{s:g}" for s in scores),
+                *(f"{p:.1f}" for p in points), sash,
+            ]))
+        out.append(Scorecard.row([
+            "**Total**", "**100**", *[""] * count, *(f"**{t:.1f}**" for t in totals),
+            " to ".join(str(s) for s in sashes) if count == 2
+            else ", ".join(f"{n} {s}" for n, s in zip(names, sashes)),
+        ]))
+        # Highest total first. Equal totals keep the order they were given in.
+        order = sorted(range(count), key=lambda i: -totals[i])
+        if count == 2 and totals[0] == totals[1]:
+            order = [1, 0]
+        first, second = order[0], order[1]
+        lead = totals[first] - totals[second]
+        versus = "" if count == 2 else f" {names[second]}"
+        if lead < 5 and count == 2:
             band = f"SPLIT DECISION: {lead:.1f} points apart. Too close to crown on points."
-        elif lead < 15:
-            band = f"ON POINTS: {leader} leads by {lead:.1f}."
-        else:
-            band = f"CLEAR WIN: {leader} leads by {lead:.1f}."
-        out += ["", band]
-        if abs(declared - 100) > 0.01 or abs(live - declared) > 0.01:
-            out.append(
-                f"Weights were scaled to 100 (declared {declared:g}, judged {live:g})."
+        elif lead < 5:
+            band = (
+                f"SPLIT DECISION: {names[first]} and {names[second]} are {lead:.1f} "
+                "points apart at the top. Too close to crown on points."
             )
+        elif lead < 15:
+            band = f"ON POINTS: {names[first]} leads{versus} by {lead:.1f}."
+        else:
+            band = f"CLEAR WIN: {names[first]} leads{versus} by {lead:.1f}."
+        out += ["", band]
+        if count > 2:
+            out += ["", "Standings:", ""]
+            for place, i in enumerate(order):
+                line = f"{place + 1}. {names[i]} {totals[i]:.1f}"
+                if place:
+                    above = order[place - 1]
+                    gap = totals[above] - totals[i]
+                    line += f", {gap:.1f} behind {names[above]}"
+                    if gap < 5:
+                        line += " (too close to separate)"
+                out.append(line)
+        if abs(declared - 100) > 0.01 or abs(live - declared) > 0.01:
+            out += ["", f"Weights were scaled to 100 (declared {declared:g}, judged {live:g})."]
         return "\n".join(out)
 
 
 class Cli:
+    MIN_REPOS, MAX_REPOS = 2, 5
+
+    @staticmethod
+    def check_count(count):
+        if not Cli.MIN_REPOS <= count <= Cli.MAX_REPOS:
+            sys.exit(
+                f"a pageant takes {Cli.MIN_REPOS} to {Cli.MAX_REPOS} repos, got {count}"
+            )
+
+    @staticmethod
+    def names(args):
+        if args.names and (args.a or args.b):
+            sys.exit("scorecard: give --names, or --a and --b, not both")
+        if args.names:
+            names = [n.strip() for n in args.names.split(",")]
+        elif args.a and args.b:
+            names = [args.a, args.b]
+        else:
+            sys.exit("scorecard: give --names A,B,C (or --a A --b B for two repos)")
+        if not all(names) or len(set(names)) != len(names):
+            sys.exit("scorecard: each repo needs its own name")
+        Cli.check_count(len(names))
+        return names
+
     @staticmethod
     def main(argv):
         parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
         sub = parser.add_subparsers(dest="cmd", required=True)
         tape = sub.add_parser("tape")
-        tape.add_argument("repo_a")
-        tape.add_argument("repo_b")
+        tape.add_argument("repos", nargs="+")
         tape.add_argument("--json", action="store_true")
         score = sub.add_parser("score")
-        score.add_argument("--a", required=True)
-        score.add_argument("--b", required=True)
+        score.add_argument("--names", help="repo names, comma separated, in score order")
+        score.add_argument("--a", help="first repo name (two repos only)")
+        score.add_argument("--b", help="second repo name (two repos only)")
         score.add_argument("rows", nargs="+")
         args = parser.parse_args(argv)
         if args.cmd == "tape":
-            for repo in (args.repo_a, args.repo_b):
+            Cli.check_count(len(args.repos))
+            for repo in args.repos:
                 if not os.path.isdir(repo):
                     sys.exit(f"not a directory: {repo}")
-            a, b = Tape.collect(args.repo_a), Tape.collect(args.repo_b)
-            print(json.dumps({"a": a, "b": b}, indent=2) if args.json else Tape.render(a, b))
+            facts = [Tape.collect(repo) for repo in args.repos]
+            print(json.dumps({"repos": facts}, indent=2) if args.json else Tape.render(facts))
             return
+        names = Cli.names(args)
         try:
-            print(Scorecard.render(args.a, args.b, [Scorecard.parse(r) for r in args.rows]))
+            rows = [Scorecard.parse(r, len(names)) for r in args.rows]
+            print(Scorecard.render(names, rows))
         except ValueError as err:
             sys.exit(f"scorecard: {err}")
 
