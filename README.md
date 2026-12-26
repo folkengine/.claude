@@ -50,3 +50,46 @@ dependencies.
 One-shot prompts in `commands/`. These fire only on their literal slash command.
 
 - [debrief](commands/debrief.md) — Alias for the `debrief` skill; fires only on the literal `/debrief`.
+
+## Status line
+
+[`statusline.sh`](statusline.sh) prints one line at the bottom of Claude Code:
+
+```text
+.claude: Opus 5.6/medium (12% ctx) folkengine/.claude
+```
+
+The parts are the repo folder, the model, the effort level, how much of the
+context window is used, and the GitHub `owner/repo`. The last part is a
+clickable link in terminals that support OSC 8 links. A part with no data is
+left out, so the `ctx` part can be missing at the start of a session.
+
+To install it (needs `bash`, `git`, and `jq`):
+
+1. From the root of this repo, copy the script. This replaces any
+   `~/.claude/statusline.sh` you already have.
+
+   ```sh
+   cp statusline.sh ~/.claude/statusline.sh
+   ```
+
+2. Add this key to the top-level object in `~/.claude/settings.json`:
+
+   ```json
+   "statusLine": {
+     "type": "command",
+     "command": "bash ~/.claude/statusline.sh"
+   }
+   ```
+
+3. Send a message in Claude Code. The line shows up. If it does not, restart
+   Claude Code.
+
+To test the script without Claude Code:
+
+```sh
+echo '{"model":{"display_name":"Opus 5.6"},"effort":{"level":"medium"},"context_window":{"used_percentage":12}}' | bash statusline.sh
+```
+
+`bin/push` and `bin/pull` do not sync this file. After you change it, run the
+`cp` step again.
