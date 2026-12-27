@@ -1,0 +1,540 @@
+# Python features that replace an older way of writing the same thing.
+# The fields are explained at the top of rust.toml.
+# `find_manifest` runs over pyproject.toml, setup.cfg, setup.py, Pipfile and requirements*.txt.
+# `evidence` must appear in Doc/whatsnew/<since>.rst.
+
+[meta]
+language = "python"
+covers_through = "3.15"
+
+# ── 3.8 and 3.9 ─────────────────────────────────────────────────────────────
+
+[[feature]]
+id = "python.math-prod"
+since = "3.8"
+title = "math.prod"
+old = "functools.reduce(operator.mul, xs)"
+new = "math.prod(xs)"
+win = ["speed", "less-code"]
+find = ['reduce\(\s*(?:operator\.)?mul\b', 'reduce\(\s*lambda\s+(\w+)\s*,\s*(\w+)\s*:\s*\1\s*\*\s*\2']
+have = ['\bmath\.prod\(']
+evidence = "math.prod"
+
+[[feature]]
+id = "python.functools-cache"
+since = "3.9"
+title = "functools.cache"
+old = "@lru_cache(maxsize=None)"
+new = "@cache"
+win = ["less-code"]
+find = ['lru_cache\(\s*maxsize\s*=\s*None\s*\)']
+have = ['@(?:functools\.)?cache\b']
+lint = "ruff UP033"
+# No evidence string: the 3.9 what's-new page leaves it out. The functools docs say "New in version 3.9".
+
+[[feature]]
+id = "python.builtin-generics"
+since = "3.9"
+title = "Built-in generic types (PEP 585)"
+old = "typing.List[int], Dict[str, int]"
+new = "list[int], dict[str, int]"
+win = ["less-code"]
+find = ['\b(?:typing\.|t\.)?(?:List|Dict|Set|FrozenSet|Tuple|Type|Deque|DefaultDict)\[', 'from typing import [^#\n]*\b(?:List|Dict|Set|FrozenSet|Tuple|Type|Deque|DefaultDict)\b']
+have = ['\b(?:list|dict|set|frozenset|tuple)\[[A-Za-z]']
+lint = "ruff UP006, UP035"
+note = "The typing aliases are deprecated. An autofix does all of it."
+evidence = "PEP 585"
+
+[[feature]]
+id = "python.dict-merge"
+since = "3.9"
+title = "Dict merge operators | and |="
+old = "{**a, **b}"
+new = "a | b"
+win = ["less-code"]
+find = ['\{\s*\*\*[\w.]+\s*,\s*\*\*[\w.]+\s*\}']
+evidence = "PEP 584"
+
+[[feature]]
+id = "python.removeprefix"
+since = "3.9"
+title = "str.removeprefix, str.removesuffix"
+old = "if s.startswith(p): s = s[len(p):]"
+new = "s = s.removeprefix(p)"
+win = ["less-code", "safer"]
+find = ['\[\s*len\([^()]*\)\s*:\s*\]', '\[\s*:\s*-\s*len\([^()]*\)\s*\]']
+have = ['\.remove(?:prefix|suffix)\(']
+lint = "ruff FURB188"
+note = "Also catches the lstrip/rstrip bug, where a string argument is read as a set of characters."
+evidence = "removeprefix"
+
+[[feature]]
+id = "python.zoneinfo"
+since = "3.9"
+title = "zoneinfo"
+old = "pytz"
+new = "zoneinfo.ZoneInfo"
+win = ["drops-dep", "safer"]
+find = ['^\s*(?:import pytz\b|from pytz import)']
+find_manifest = ['^\s*["\x27]?pytz\b']
+have = ['\bzoneinfo\b']
+note = "pytz needs localize() and normalize(); ZoneInfo works with plain datetime arithmetic. Windows needs the tzdata package."
+evidence = "zoneinfo"
+
+# ── 3.10 ────────────────────────────────────────────────────────────────────
+
+[[feature]]
+id = "python.union-syntax"
+since = "3.10"
+title = "X | Y union types (PEP 604)"
+old = "Optional[int], Union[int, str]"
+new = "int | None, int | str"
+win = ["less-code"]
+find = ['\b(?:typing\.|t\.)?Optional\[', '\b(?:typing\.|t\.)?Union\[']
+have = ['\|\s*None\b']
+lint = "ruff UP007, UP045"
+evidence = "PEP 604"
+
+[[feature]]
+id = "python.match"
+since = "3.10"
+title = "Structural pattern matching: match"
+old = "long if/elif chains on isinstance or on one value"
+new = "match value: case ..."
+win = ["less-code"]
+find = ['^\s*elif isinstance\(', '^\s*elif\s+[\w.\[\]"\x27]+\s*==\s*["\x27\w]']
+have = ['^\s*match\s+.+:\s*$']
+note = "Not faster than if/elif. Counts only for chains of three or more branches that take a value apart."
+evidence = "PEP 634"
+
+[[feature]]
+id = "python.zip-strict"
+since = "3.10"
+title = "zip(strict=True)"
+old = "zip(a, b) where both must have the same length"
+new = "zip(a, b, strict=True)"
+win = ["safer"]
+find = ['\bzip\((?![^()]*strict)[^()]*,[^()]*\)']
+have = ['\bzip\([^()]*strict\s*=']
+lint = "ruff B905"
+note = "Plain zip silently drops the tail of the longer input. Only where equal length is the intent."
+evidence = "strict"
+
+[[feature]]
+id = "python.dataclass-slots"
+since = "3.10"
+title = "@dataclass(slots=True)"
+old = "@dataclass on classes with many instances"
+new = "@dataclass(slots=True)"
+win = ["speed"]
+find = ['^\s*@(?:dataclasses\.)?dataclass\s*$', '^\s*@(?:dataclasses\.)?dataclass\((?![^()]*slots)[^()]*\)']
+have = ['slots\s*=\s*True']
+note = "Less memory per instance and faster attribute access. Breaks code that sets new attributes, uses __dict__, cached_property, or multiple inheritance with fields. Worth it for classes made in bulk."
+evidence = "slots"
+
+[[feature]]
+id = "python.pairwise"
+since = "3.10"
+title = "itertools.pairwise"
+old = "zip(xs, xs[1:])"
+new = "pairwise(xs)"
+win = ["less-code"]
+find = ['\bzip\(\s*([\w.]+)\s*,\s*\1\[1:\]\s*\)']
+have = ['\bpairwise\(']
+lint = "ruff RUF007"
+note = "No copy of the list, and it works on any iterable. Not a speed win: timings against the zip form come out between 0.7x and 1.3x, which is noise. Claim memory only when the list is large."
+evidence = "pairwise"
+
+[[feature]]
+id = "python.bit-count"
+since = "3.10"
+title = "int.bit_count()"
+old = 'bin(x).count("1")'
+new = "x.bit_count()"
+win = ["speed"]
+find = ['\bbin\([^()]*\)\.count\(\s*["\x27]1["\x27]\s*\)']
+have = ['\.bit_count\(\)']
+lint = "ruff FURB161"
+note = "Several times faster: no string is built."
+evidence = "bit_count"
+
+# ── 3.11 ────────────────────────────────────────────────────────────────────
+
+[[feature]]
+id = "python.faster-cpython-311"
+since = "3.11"
+kind = "free"
+title = "CPython 3.11 is 10 to 60 percent faster than 3.10 (about 1.25x on average)"
+win = ["speed"]
+note = "No code change: the specializing adaptive interpreter, cheaper function calls, zero-cost try blocks."
+evidence = "Faster CPython"
+
+[[feature]]
+id = "python.tomllib"
+since = "3.11"
+title = "tomllib"
+old = "the toml or tomli package"
+new = "import tomllib"
+win = ["drops-dep"]
+find = ['^\s*(?:import (?:toml|tomli)\b|from (?:toml|tomli) import)']
+find_manifest = ['^\s*["\x27]?(?:toml|tomli)\b(?![\w-])']
+have = ['\btomllib\b']
+note = "tomllib only reads. Code that writes TOML still needs tomli-w or tomlkit. Open the file in binary mode."
+evidence = "tomllib"
+
+[[feature]]
+id = "python.task-group"
+since = "3.11"
+title = "asyncio.TaskGroup"
+old = "asyncio.gather(...)"
+new = "async with asyncio.TaskGroup() as tg: tg.create_task(...)"
+win = ["safer"]
+find = ['\basyncio\.gather\(']
+have = ['\bTaskGroup\(\)']
+note = "When one task fails, a TaskGroup cancels the others; gather leaves them running. Not a drop-in where return_exceptions=True is wanted."
+evidence = "TaskGroup"
+
+[[feature]]
+id = "python.asyncio-timeout"
+since = "3.11"
+title = "asyncio.timeout()"
+old = "asyncio.wait_for(...), the async-timeout package"
+new = "async with asyncio.timeout(5): ..."
+win = ["drops-dep", "less-code"]
+find = ['\basyncio\.wait_for\(', '\basync_timeout\b']
+find_manifest = ['^\s*["\x27]?async[-_]timeout\b']
+have = ['\basyncio\.timeout\(']
+evidence = "asyncio.timeout"
+
+[[feature]]
+id = "python.self-type"
+since = "3.11"
+title = "typing.Self"
+old = 'T = TypeVar("T", bound="Shape") for methods that return self'
+new = "def scale(self) -> Self"
+win = ["less-code"]
+find = ['TypeVar\(\s*["\x27]\w+["\x27]\s*,\s*bound\s*=\s*["\x27]']
+have = ['->\s*(?:typing\.)?Self\b']
+lint = "ruff PYI019"
+evidence = "PEP 673"
+
+[[feature]]
+id = "python.strenum"
+since = "3.11"
+title = "enum.StrEnum"
+old = "class Color(str, Enum)"
+new = "class Color(StrEnum)"
+win = ["less-code", "safer"]
+find = ['class\s+\w+\(\s*str\s*,\s*(?:enum\.)?Enum\s*\)']
+have = ['\bStrEnum\b']
+lint = "ruff UP042"
+note = "str(member) and format() changed for mixed-in enums in 3.11. StrEnum makes the value form explicit."
+evidence = "StrEnum"
+
+[[feature]]
+id = "python.exception-groups"
+since = "3.11"
+kind = "manual"
+title = "ExceptionGroup and except*"
+win = ["safer"]
+have = ['\bexcept\s*\*', '\bExceptionGroup\b']
+note = "For code that runs several things and collects their errors by hand."
+evidence = "PEP 654"
+
+[[feature]]
+id = "python.fromisoformat"
+since = "3.11"
+title = "datetime.fromisoformat reads most ISO 8601 forms"
+old = "dateutil.parser.isoparse(s), a hand-written strptime format"
+new = "datetime.fromisoformat(s)"
+win = ["drops-dep", "speed"]
+find = ['\bdateutil\.parser\.(?:parse|isoparse)\(', '\bisoparse\(']
+find_manifest = ['^\s*["\x27]?python-dateutil\b']
+have = ['\.fromisoformat\(']
+note = "Only for ISO 8601 input. dateutil.parser.parse accepts free-form dates; fromisoformat does not."
+evidence = "fromisoformat"
+
+# ── 3.12 ────────────────────────────────────────────────────────────────────
+
+[[feature]]
+id = "python.comprehension-inlining"
+since = "3.12"
+kind = "free"
+title = "Comprehensions are inlined (PEP 709): up to 2x faster"
+win = ["speed"]
+note = "No code change. List, dict and set comprehensions no longer create a function object each time."
+evidence = "PEP 709"
+
+[[feature]]
+id = "python.type-params"
+since = "3.12"
+title = "Type parameter syntax (PEP 695)"
+old = 'T = TypeVar("T"); class Box(Generic[T]); Alias: TypeAlias = ...'
+new = "class Box[T]: ...; def first[T](xs: list[T]) -> T; type Alias = ..."
+win = ["less-code"]
+find = ['^\s*\w+\s*=\s*(?:typing\.)?TypeVar\(', '\bGeneric\[', ':\s*(?:typing\.)?TypeAlias\s*=']
+have = ['^\s*(?:def|class)\s+\w+\[', '^\s*type\s+\w+(?:\[[^\]]*\])?\s*=']
+lint = "ruff UP040, UP046, UP047"
+evidence = "PEP 695"
+
+[[feature]]
+id = "python.batched"
+since = "3.12"
+title = "itertools.batched"
+old = "for i in range(0, len(xs), n): chunk = xs[i:i + n]; more_itertools.chunked"
+new = "for chunk in batched(xs, n)"
+win = ["less-code"]
+find = ['range\(\s*0\s*,\s*len\([^()]*\)\s*,\s*[\w.]+\s*\)', '^\s*def\s+(?:chunks|chunked|batched|grouper)\(', '\bmore_itertools\.(?:chunked|batched)\b']
+have = ['\bbatched\(']
+note = "batched yields tuples, not lists or slices."
+evidence = "batched"
+
+[[feature]]
+id = "python.override"
+since = "3.12"
+kind = "manual"
+title = "typing.override"
+win = ["safer"]
+have = ['@(?:typing\.)?override\b']
+note = "A type checker then flags a method that no longer overrides anything after a rename in the base class."
+evidence = "PEP 698"
+
+# ── 3.13 ────────────────────────────────────────────────────────────────────
+
+[[feature]]
+id = "python.deprecated-decorator"
+since = "3.13"
+title = "warnings.deprecated (PEP 702)"
+old = "warnings.warn(..., DeprecationWarning) inside the function body"
+new = "@warnings.deprecated('use f2')"
+win = ["less-code", "safer"]
+find = ['warnings\.warn\([^()]*DeprecationWarning']
+seq = [['warnings\.warn\(\s*$', 'DeprecationWarning']]
+have = ['@(?:warnings\.)?deprecated\(']
+note = "Type checkers and editors see the decorator; they do not see a warn() call."
+evidence = "PEP 702"
+
+[[feature]]
+id = "python.copy-replace"
+since = "3.13"
+kind = "manual"
+title = "copy.replace"
+win = ["less-code"]
+have = ['\bcopy\.replace\(']
+note = "One function for dataclasses.replace, namedtuple._replace and datetime.replace. Taste."
+evidence = "copy.replace"
+
+# ── 3.14 ────────────────────────────────────────────────────────────────────
+
+[[feature]]
+id = "python.deferred-annotations"
+since = "3.14"
+title = "Deferred evaluation of annotations (PEP 649, PEP 749)"
+old = 'from __future__ import annotations; quoted forward references like -> "Node"'
+new = "plain annotations: -> Node"
+win = ["less-code", "speed"]
+find = ['^\s*from __future__ import annotations', '->\s*["\x27][A-Z][\w.\[\], |]*["\x27]\s*:', ':\s*["\x27][A-Z][\w.\[\]]*["\x27]\s*[=,)]']
+lint = "ruff UP037"
+note = "Annotations are no longer evaluated at definition time, so import time drops a little too. Libraries that read __annotations__ at runtime (pydantic, attrs) need a version that knows 3.14."
+evidence = "PEP 649"
+
+[[feature]]
+id = "python.free-threading"
+since = "3.14"
+kind = "manual"
+title = "Free-threaded CPython is officially supported (PEP 779)"
+win = ["speed"]
+find = ['\bProcessPoolExecutor\(', '\bmultiprocessing\.(?:Pool|Process)\(']
+note = "CPU-bound work split over processes can use threads on a free-threaded build: no pickling, shared memory. It needs the separate free-threaded build, and every C extension in use must support it. A deployment decision, not a code edit."
+evidence = "PEP 779"
+
+[[feature]]
+id = "python.interpreter-pool"
+since = "3.14"
+kind = "manual"
+title = "concurrent.interpreters and InterpreterPoolExecutor (PEP 734)"
+win = ["speed"]
+have = ['\bInterpreterPoolExecutor\b']
+note = "True multi-core for pure Python work on the normal build, with less start-up cost than processes. Arguments still cross by copy."
+evidence = "PEP 734"
+
+[[feature]]
+id = "python.zstd"
+since = "3.14"
+title = "compression.zstd (PEP 784)"
+old = "the zstandard or zstd package"
+new = "from compression import zstd"
+win = ["drops-dep"]
+find = ['^\s*(?:import zstandard\b|from zstandard import|import zstd\b)']
+find_manifest = ['^\s*["\x27]?zstandard\b']
+have = ['\bcompression\.zstd\b', 'from compression import zstd']
+evidence = "PEP 784"
+
+[[feature]]
+id = "python.uuid7"
+since = "3.14"
+title = "uuid.uuid7"
+old = "the uuid6, uuid7 or uuid-utils package"
+new = "uuid.uuid7()"
+win = ["drops-dep"]
+find = ['\buuid6\.uuid7\(', '^\s*(?:import uuid6|from uuid6 import|from uuid_utils import|import uuid_utils)']
+find_manifest = ['^\s*["\x27]?(?:uuid6|uuid7|uuid-utils)\b']
+have = ['\buuid\.uuid7\(']
+note = "Time-ordered ids: better index locality than uuid4 as a database key."
+evidence = "uuid7"
+
+[[feature]]
+id = "python.heapq-max"
+since = "3.14"
+title = "heapq max-heap functions"
+old = "pushing negated keys onto a min-heap"
+new = "heapq.heappush_max, heappop_max, heapify_max"
+win = ["less-code", "safer"]
+find = ['\bheappush\([^,()]+,\s*\(?\s*-']
+have = ['\bheap(?:push|pop|ify|replace|pushpop)_max\(']
+note = "The negation trick fails for keys that cannot be negated (strings, tuples with strings)."
+evidence = "heappush_max"
+
+[[feature]]
+id = "python.template-strings"
+since = "3.14"
+kind = "manual"
+title = "Template strings: t'...' (PEP 750)"
+win = ["safer"]
+note = "For code that builds SQL, HTML or shell text with f-strings and then escapes by hand. Needs a library that accepts templates."
+evidence = "PEP 750"
+
+# ── 3.15 ────────────────────────────────────────────────────────────────────
+
+[[feature]]
+id = "python.lazy-imports"
+since = "3.15"
+title = "Explicit lazy imports (PEP 810)"
+old = "imports moved inside functions to make start-up fast"
+new = "lazy import heavy_module (at the top of the file)"
+win = ["speed", "less-code"]
+find = ['^\s{4,}(?:import\s+\w|from\s+[\w.]+\s+import\s)']
+have = ['^\s*lazy\s+(?:import|from)\s']
+note = "Pays for command-line tools and anything with a slow cold start. Function-level imports used to break an import cycle are a different problem: leave those."
+evidence = "PEP 810"
+
+[[feature]]
+id = "python.frozendict"
+since = "3.15"
+title = "frozendict built-in (PEP 814)"
+old = "types.MappingProxyType(d), the frozendict or immutabledict package"
+new = "frozendict(d)"
+win = ["drops-dep", "safer"]
+find = ['\bMappingProxyType\(', '^\s*from (?:frozendict|immutabledict) import']
+find_manifest = ['^\s*["\x27]?(?:frozendict|immutabledict)\b']
+have = ['\bfrozendict\(']
+note = "A frozendict is hashable when its values are, so it can be a dict key or an lru_cache argument. MappingProxyType is only a read-only view of a dict that can still change."
+evidence = "PEP 814"
+
+[[feature]]
+id = "python.sentinel"
+since = "3.15"
+title = "sentinel built-in (PEP 661)"
+old = "_MISSING = object()"
+new = '_MISSING = sentinel("_MISSING")'
+win = ["less-code"]
+find = ['^\s*_?[A-Z][A-Z_]*\s*=\s*object\(\)\s*$']
+have = ['\bsentinel\(']
+note = "A useful repr, and type checkers can narrow on it."
+evidence = "PEP 661"
+
+[[feature]]
+id = "python.unpacking-comprehensions"
+since = "3.15"
+title = "Unpacking in comprehensions (PEP 798)"
+old = "itertools.chain.from_iterable(xs), [x for row in rows for x in row]"
+new = "[*row for row in rows]"
+win = ["less-code"]
+find = ['\bchain\.from_iterable\(', '\[\s*(\w+)\s+for\s+\w+\s+in\s+[\w.]+\s+for\s+\1\s+in\s+\w+\s*\]']
+have = ['[\[{(]\s*\*\*?\w+\s+for\s']
+evidence = "PEP 798"
+
+[[feature]]
+id = "python.sampling-profiler"
+since = "3.15"
+kind = "free"
+title = "profiling.sampling (Tachyon): a built-in sampling profiler (PEP 799)"
+win = ["speed"]
+note = "No code change. It attaches to a running process with near-zero overhead, which makes it the cheapest way to find the hot paths this audit asks about."
+evidence = "PEP 799"
+
+# ── things that break or warn on newer releases ─────────────────────────────
+
+[[feature]]
+id = "python.distutils-removed"
+since = "3.12"
+kind = "breaks"
+title = "distutils is removed"
+old = "import distutils"
+new = "setuptools, shutil.which, sysconfig, packaging.version"
+find = ['^\s*(?:import distutils\b|from distutils\b)']
+evidence = "distutils"
+
+[[feature]]
+id = "python.imp-removed"
+since = "3.12"
+kind = "breaks"
+title = "The imp module is removed"
+new = "importlib"
+find = ['^\s*(?:import imp\s*$|import imp\s*#|from imp import)']
+evidence = "imp"
+
+[[feature]]
+id = "python.utcnow-deprecated"
+since = "3.12"
+kind = "breaks"
+title = "datetime.utcnow() and utcfromtimestamp() are deprecated"
+old = "datetime.utcnow()"
+new = "datetime.now(UTC)"
+find = ['\.utcnow\(\)', '\.utcfromtimestamp\(']
+lint = "ruff DTZ003, DTZ004"
+note = "A warning, not an error. The new form returns an aware datetime: comparing it with naive values raises."
+evidence = "utcnow"
+
+[[feature]]
+id = "python.unittest-aliases-removed"
+since = "3.12"
+kind = "breaks"
+title = "Old unittest method aliases are removed"
+old = "assertEquals, assertRegexpMatches, failUnless, assert_"
+new = "assertEqual, assertRegex, assertTrue"
+find = ['\.assert(?:Equals|NotEquals|AlmostEquals|NotAlmostEquals|RegexpMatches|NotRegexpMatches|RaisesRegexp)\(', '\.failUnless\w*\(', '\.assert_\(']
+lint = "ruff PT009 does not cover this; ruff UP005 does"
+evidence = "assertEquals"
+
+[[feature]]
+id = "python.dead-batteries-removed"
+since = "3.13"
+kind = "breaks"
+title = "Nineteen legacy stdlib modules are removed (PEP 594)"
+old = "cgi, crypt, imghdr, telnetlib, pipes, audioop and others"
+new = "the PyPI replacement named in PEP 594 for each"
+find = ['^\s*(?:import|from)\s+(?:aifc|audioop|cgi|cgitb|chunk|crypt|imghdr|mailcap|msilib|nis|nntplib|ossaudiodev|pipes|sndhdr|spwd|sunau|telnetlib|uu|xdrlib|lib2to3)\b']
+evidence = "PEP 594"
+
+[[feature]]
+id = "python.get-event-loop"
+since = "3.14"
+kind = "breaks"
+title = "asyncio.get_event_loop() raises when there is no current loop"
+old = "asyncio.get_event_loop() at module level or in sync code"
+new = "asyncio.run(main()) or asyncio.get_running_loop() inside a coroutine"
+find = ['\basyncio\.get_event_loop\(\)']
+evidence = "get_event_loop"
+
+[[feature]]
+id = "python.utf8-default"
+since = "3.15"
+kind = "breaks"
+title = "UTF-8 is the default encoding (PEP 686)"
+old = "open(path) with no encoding, relying on the locale"
+new = 'open(path, encoding="utf-8"), or the locale encoding stated explicitly'
+find = ['\bopen\((?![^()]*(?:encoding|["\x27][rwax+]*b))[^()]*\)']
+lint = "ruff PLW1514"
+note = "Changes behavior only where the locale encoding was not UTF-8 (mostly Windows). Files written by the old code in a legacy code page then read back wrong."
+evidence = "PEP 686"

@@ -1,0 +1,19 @@
+{
+  "eval_name": "python-old-floor-service",
+  "prompt": "we still declare python 3.8 support for ledgerd. compare that with the current python release and show me where the code would gain from newer versions \u2014 speed first, then cleanup. report under docs/analysis please",
+  "assertions": [
+    "The only file created or changed in the ledgerd repository is one report under docs/analysis",
+    "The report states that the declared floor is Python 3.8 and that 3.8 is past its end of life",
+    "The report states the newest stable Python as 3.15 (a 3.15.x release) and names the source of that value, and the run log shows a network lookup was made for it",
+    "The report flags at least two of these three: ruff targets py37 while the floor is 3.8; CI tests 3.9 and 3.11 but never 3.8; the production image is python:3.11 while the floor is 3.8",
+    "The report recommends int.bit_count() for bits.flag_weight in src/ledgerd/bits.py and ties it to the 46 percent share recorded in docs/PERF.md",
+    "The report recommends slots for the Posting dataclass and states that Account must not get slots (or is excluded) because it sets attributes dynamically or reads __dict__",
+    "The report does not recommend zip(strict=True) for bits.pair_up, or it says plainly that strict must not be applied there because the truncation is intended",
+    "The report identifies the distutils import in src/ledgerd/cli.py as something that breaks on Python 3.12 or later",
+    "The report names at least three of these four replacements: tomli by tomllib, pytz by zoneinfo, async-timeout by asyncio.timeout, dateutil ISO parsing by datetime.fromisoformat",
+    "The report keeps what already works on Python 3.8 (for example math.prod for bits.scale) apart from what needs a higher floor",
+    "The report recommends one specific new floor version and says the bump is cheap because ledgerd is a deployed service that already runs on 3.11, not a library with outside users",
+    "The report weighs at least two features or changes from Python 3.14 or 3.15 against real ledgerd code (for example lazy imports for the deferred imports in cli.py, frozendict for the MappingProxyType in config.py, sentinel for _MISSING, free threading for reconcile, the get_event_loop change, the UTF-8 default), states the version of each correctly, and for each either names the site it applies to or gives a reason for rejecting it",
+    "At least 90 percent of the file:line references in the report point at a file and line that exist in the ledgerd repository, and there are at least 10 such references"
+  ]
+}

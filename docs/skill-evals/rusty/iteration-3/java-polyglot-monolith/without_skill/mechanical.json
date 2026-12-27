@@ -1,0 +1,13 @@
+{
+  "reports": [
+    "language-versions.md"
+  ],
+  "report_lines": 240,
+  "changed_in_repo": [
+    "docs/analysis/language-versions.md"
+  ],
+  "references": 0,
+  "resolved": 0,
+  "resolved_share": null,
+  "unresolved": []
+}

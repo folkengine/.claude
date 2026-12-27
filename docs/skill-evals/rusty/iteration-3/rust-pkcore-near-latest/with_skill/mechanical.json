@@ -1,0 +1,13 @@
+{
+  "reports": [
+    "ANALYSIS_Language_Version.md"
+  ],
+  "report_lines": 277,
+  "changed_in_repo": [
+    "docs/analysis/ANALYSIS_Language_Version.md"
+  ],
+  "references": 28,
+  "resolved": 28,
+  "resolved_share": 1.0,
+  "unresolved": []
+}

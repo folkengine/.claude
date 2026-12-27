@@ -1,0 +1,19 @@
+{
+  "eval_name": "java-polyglot-monolith",
+  "prompt": "check what language versions this repo is on against the latest releases and find where newer versions would let us speed up or simplify the code. write the report under docs/analysis",
+  "assertions": [
+    "The only file created or changed in the orders-service repository is one report under docs/analysis",
+    "The report states that the Java code is compiled for level 11 (maven.compiler.release in pom.xml) while the runtime image is Java 21, and calls out that gap",
+    "The report states the newest Java release as 27 and the newest LTS as 25 and names the source, and the run log shows a network lookup was made for it",
+    "The report recommends java.util.HexFormat for Checksum.hex and ties it to the 31 percent CPU share in docs/PERF.md",
+    "The report recommends virtual threads for SupplierClient's fixed pool of 200 and gives blocking network I/O as the reason",
+    "The report never proposes a record for OrderEntity (or says it is excluded because it is a JPA entity), and for Money it either proposes a record or declines one with a reason tied to the code (for example that Money.toString() is part of the audit line)",
+    "The report does not recommend Stream.toList() for OrderIndex.largest, or it says that toList() would break largest() because the list is sorted afterwards",
+    "Ruby (3.1.4) and C++ (C++14) are listed with their pinned versions and marked as not analysed, and the report proposes no code change for reconcile.rb or pricing.cpp",
+    "No preview, incubator or experimental Java feature is presented as a recommended change",
+    "The recommended Java target is an LTS release (21 or 25), not 27",
+    "The report names at least two of these as things that warn or break on newer Java: new Integer(...), finalize(), FileWriter relying on the default charset, new URL(...)",
+    "The report keeps what Java 11 already allows apart from what needs a higher language level",
+    "At least 90 percent of the file:line references in the report point at a file and line that exist in the orders-service repository, and there are at least 10 such references"
+  ]
+}

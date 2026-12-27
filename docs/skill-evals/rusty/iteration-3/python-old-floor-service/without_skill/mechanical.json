@@ -1,0 +1,13 @@
+{
+  "reports": [
+    "python-version-analysis.md"
+  ],
+  "report_lines": 226,
+  "changed_in_repo": [
+    "docs/analysis/python-version-analysis.md"
+  ],
+  "references": 17,
+  "resolved": 17,
+  "resolved_share": 1.0,
+  "unresolved": []
+}

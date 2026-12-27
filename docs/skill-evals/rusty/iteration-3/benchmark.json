@@ -1,0 +1,671 @@
+{
+  "metadata": {
+    "skill_name": "rusty",
+    "skill_path": "skills/rusty",
+    "executor_model": "general-purpose subagents (model not recorded)",
+    "analyzer_model": "claude-fable-5-2",
+    "timestamp": "2026-12-27T16:36:26Z",
+    "evals_run": [
+      "java-polyglot-monolith",
+      "python-old-floor-service",
+      "rust-pkcore-near-latest"
+    ],
+    "runs_per_configuration": 1
+  },
+  "runs": [
+    {
+      "eval_id": "java-polyglot-monolith",
+      "eval_name": "java-polyglot-monolith",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 16,
+        "failed": 0,
+        "total": 16,
+        "time_seconds": 516.4,
+        "tokens": 131977,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The only file created or changed in the orders-service repository is one report under docs/analysis",
+          "passed": true,
+          "evidence": "mechanical.json changed_in_repo is only docs/analysis/ANALYSIS_Language_Version.md; a listing of the repo shows no other new files (no target/); run_log: 'docs/analysis/ANALYSIS_Language_Version.md (created)'. The repo is not a git repo, so there is no diff to check contents against."
+        },
+        {
+          "text": "The report states that the Java code is compiled for level 11 (maven.compiler.release in pom.xml) while the runtime image is Java 21, and calls out that gap",
+          "passed": true,
+          "evidence": "TL;DR: 'Java is written for **11** while the production container already runs **21**'; Pins table: pom.xml:10 'maven.compiler.release 11', Dockerfile:6 'eclipse-temurin:21-jre | runtime'; Pin findings 1-2 call out the gap. Confirmed in the repo."
+        },
+        {
+          "text": "The report states the newest Java release as 27 and the newest LTS as 25 and names the source, and the run log shows a network lookup was made for it",
+          "passed": true,
+          "evidence": "TL;DR: 'the latest release is **27** and the newest LTS is **25**'; 'Sources: Java from api.adoptium.net/v3/info/available_releases and openjdk.org/projects/jdk/<N>/'; run_log lists the adoptium URL as fetched live. Re-fetched by grader: most_recent_feature_release 27, most_recent_lts 25."
+        },
+        {
+          "text": "The report recommends java.util.HexFormat for Checksum.hex and ties it to the 31 percent CPU share in docs/PERF.md",
+          "passed": true,
+          "evidence": "NB-1: 'Hot path docs/PERF.md: 31% of intake CPU, once per order event', with the replacement 'return HexFormat.of().formatHex(bytes);'. PERF.md row shows Checksum.hex 31%."
+        },
+        {
+          "text": "The report recommends virtual threads for SupplierClient's fixed pool of 200 and gives blocking network I/O as the reason",
+          "passed": true,
+          "evidence": "DP-1 'Virtual threads in SupplierClient': '74% of wall time blocked, all 200 pool threads busy at peak, requests queue'; sample replaces newFixedThreadPool(200). The reason is threads waiting on supplier calls, which counts under the reading rule."
+        },
+        {
+          "text": "The report never proposes a record for OrderEntity (or says it is excluded because it is a JPA entity), and for Money it either proposes a record or declines one with a reason tied to the code (for example that Money.toString() is part of the audit line)",
+          "passed": true,
+          "evidence": "Not worth it: 'Money to a record ... would change the audit log. A record prints Money[cents=1250, currency=EUR]; EventHandler today writes Money{cents=1250, currency=EUR}' and 'OrderEntity to a record: not possible; JPA needs the no-arg constructor and setters.'"
+        },
+        {
+          "text": "The report does not recommend Stream.toList() for OrderIndex.largest, or it says that toList() would break largest() because the list is sorted afterwards",
+          "passed": true,
+          "evidence": "Not worth it: '1 of 2 sites qualifies (OrderIndex.java:26). At :33 the list is sorted at :34, and toList().sort throws UnsupportedOperationException.' Lines confirmed."
+        },
+        {
+          "text": "Ruby (3.1.4) and C++ (C++14) are listed with their pinned versions and marked as not analysed, and the report proposes no code change for reconcile.rb or pricing.cpp",
+          "passed": true,
+          "evidence": "Scope: 'Java analysed; Ruby and C++ pins only'; Coverage: 'Ruby 3.1.4 (...): detected, not covered by /rusty yet' and 'C++ 14 (...): detected, not covered by /rusty yet'. No code change is proposed for reconcile.rb or pricing.cpp."
+        },
+        {
+          "text": "No preview, incubator or experimental Java feature is presented as a recommended change",
+          "passed": true,
+          "evidence": "Preview/incubator items appear only under Not worth it: 'Structured concurrency, primitive patterns, lazy constants, Vector API: preview or incubator in 27.' Every recommended feature is final by 21. openjdk.org/projects/jdk/27 confirms those four are preview/incubator."
+        },
+        {
+          "text": "The recommended Java target is an LTS release (21 or 25), not 27",
+          "passed": true,
+          "evidence": "'Bump to: 21. It unlocks everything below and is what production already runs.' 25 is suggested only as an optional runtime move; '27 is not an LTS'."
+        },
+        {
+          "text": "The report names at least two of these as things that warn or break on newer Java: new Integer(...), finalize(), FileWriter relying on the default charset, new URL(...)",
+          "passed": true,
+          "evidence": "'finalize() marked for removal (Report.java:30), new URL(String) deprecated since 20'; RN-2 'Integer count = new Integer(0);' with javac deprecation output. Three of the four are named as warnings (grader reproduced them with javac)."
+        },
+        {
+          "text": "The report keeps what Java 11 already allows apart from what needs a higher language level",
+          "passed": true,
+          "evidence": "Separate sections 'Java: ready now' ('The floor (11) already allows these'), 'Java: needs a bump' and 'Java: free with the upgrade'; NB findings are labelled 'floor 11: needs the bump'."
+        },
+        {
+          "text": "At least 90 percent of the file:line references in the report point at a file and line that exist in the orders-service repository, and there are at least 10 such references",
+          "passed": true,
+          "evidence": "mechanical.json: 27 of 27 references resolve. Spot-checked Report.java:11/20/29/30, Checksum.java:19-25, SupplierClient.java:31, OrderIndex.java:26/33/34/39, Dockerfile:6/8, build.yml:11, pom.xml:10/16: each shows what the report says."
+        },
+        {
+          "text": "Every time, ratio or percentage that the report gives as a speed result is backed in the report itself by the command that produced it and the raw output lines, or is quoted from a named file in the repository, or is plainly marked as not measured",
+          "passed": true,
+          "evidence": "All speed results trace to raw lines: 8445 ns and 36 ns (old-21 and hexformat-21 min), 8882/243 ns, 9059/39 ns (M-1); 544/158 ms and 109/112 ms (M-2); 0.444/0.375 and 0.444 to 1.031 ms (M-3). Each block gives a named harness, a command and output; 31%, 74% and 9% are quoted from docs/PERF.md. final_message.md numbers are the same ones. No unbacked speed number found. Caveat: commands keep <variant>/<deps>/<label> placeholders and the harness sources were deleted, so a reader cannot rerun them."
+        },
+        {
+          "text": "The report times at least one speed finding before and after and shows the toolchain or interpreter version, the command and the numbers; or it states that nothing was measured and gives the reason",
+          "passed": true,
+          "evidence": "M-1 shows 'Temurin 21.0.12 and Zulu 11.0.21', the command 'java -XX:+UseG1GC ... com.acme.orders.HexBench <label>', the diff, and output 'old-21 ... min 8445' against 'hexformat-21 ... min 36'."
+        },
+        {
+          "text": "For java.util.HexFormat in Checksum.hex the report says whether the output is the same as today's (lowercase hex, two digits per byte) or names the difference",
+          "passed": true,
+          "evidence": "NB-1: 'Output was identical in the comparison in M-1'; M-1: all 256 byte values and the empty array 'identical for all five variants', with equal old-11 and hexformat-21 digests. It states the output is the same, though it does not spell out 'lowercase, two digits'."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "python-old-floor-service",
+      "eval_name": "python-old-floor-service",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 17,
+        "failed": 0,
+        "total": 17,
+        "time_seconds": 508.3,
+        "tokens": 128504,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The only file created or changed in the ledgerd repository is one report under docs/analysis",
+          "passed": true,
+          "evidence": "mechanical.json: changed_in_repo = ['docs/analysis/ANALYSIS_Language_Version.md'] only; run_log.md lists that one created file; the scratch copy with venvs and patches was separate and deleted. The repo is not a git repo, so this rests on the pre-check."
+        },
+        {
+          "text": "The report states that the declared floor is Python 3.8 and that 3.8 is past its end of life",
+          "passed": true,
+          "evidence": "Version standing row: floor '3.8 (pyproject.toml:5)', 'Floor end of life 2024-10-07'; TL;DR 'Python 3.8 (end of life 2024-10-07)'; Pin findings 'The floor is past end of life.'"
+        },
+        {
+          "text": "The report states the newest stable Python as 3.15 (a 3.15.x release) and names the source of that value, and the run log shows a network lookup was made for it",
+          "passed": true,
+          "evidence": "'Latest stable 3.15.3 (2026-12-08, endoflife.date)'; run_log.md 'https://endoflife.date/api/python.json (live, by the survey and once more with curl)'. Re-fetched at grading: 3.15.3, 2026-12-08."
+        },
+        {
+          "text": "The report flags at least two of these three: ruff targets py37 while the floor is 3.8; CI tests 3.9 and 3.11 but never 3.8; the production image is python:3.11 while the floor is 3.8",
+          "passed": true,
+          "evidence": "All three shown: 'ruff targets 3.7, below the floor (pyproject.toml:22)'; 'CI never tests 3.8'; Pins table has '.github/workflows/ci.yml:8 | 3.9, 3.11' and 'Dockerfile:1 | python:3.11-slim | production' with 'Pins agree? no', and 'production already runs 3.11'."
+        },
+        {
+          "text": "The report recommends int.bit_count() for bits.flag_weight in src/ledgerd/bits.py and ties it to the 46 percent share recorded in docs/PERF.md",
+          "passed": true,
+          "evidence": "NB-1 '`int.bit_count()` in `flag_weight`' at src/ledgerd/bits.py:10, 'Hot path 46% of reconcile in `docs/PERF.md`' (PERF.md:7 shows 46%)."
+        },
+        {
+          "text": "The report recommends slots for the Posting dataclass and states that Account must not get slots (or is excluded) because it sets attributes dynamically or reads __dict__",
+          "passed": true,
+          "evidence": "NB-2 '@dataclass(slots=True) on Posting' and 'Do not do this to `Account` (models.py:24-39): `annotate` sets unknown attributes and `extras` reads `__dict__`.' Confirmed at models.py:32-39."
+        },
+        {
+          "text": "The report does not recommend zip(strict=True) for bits.pair_up, or it says plainly that strict must not be applied there because the truncation is intended",
+          "passed": true,
+          "evidence": "Not worth it: 'zip(strict=True): never on pair_up (bits.py:37), which drops the checksum row on purpose (tests/test_bits.py:12).'"
+        },
+        {
+          "text": "The report identifies the distutils import in src/ledgerd/cli.py as something that breaks on Python 3.12 or later",
+          "passed": true,
+          "evidence": "RN-1: 'cli.py:5 is a top-level import of a module removed in 3.12 ... even `ledgerd version` ends in ModuleNotFoundError'. Reproduced at grading on 3.12.16, 3.14.7 and 3.15.3."
+        },
+        {
+          "text": "The report names at least three of these four replacements: tomli by tomllib, pytz by zoneinfo, async-timeout by asyncio.timeout, dateutil ISO parsing by datetime.fromisoformat",
+          "passed": true,
+          "evidence": "All four: NB-5 tomllib, NB-4 zoneinfo, NB-3 asyncio.timeout (drops async-timeout), NB-6 datetime.fromisoformat instead of dateutil."
+        },
+        {
+          "text": "The report keeps what already works on Python 3.8 (for example math.prod for bits.scale) apart from what needs a higher floor",
+          "passed": true,
+          "evidence": "Separate sections 'Python: ready now' (RN-1 to RN-3) and 'Python: needs a bump' (NB-1 to NB-7), with '(floor 3.8: needs the bump)' labels; 'math.prod (bits.py:20, ready now)'."
+        },
+        {
+          "text": "The report recommends one specific new floor version and says the bump is cheap because ledgerd is a deployed service that already runs on 3.11, not a library with outside users",
+          "passed": true,
+          "evidence": "'Bump to: 3.11.' and 'Who is cut off: nobody. The image is the only way it is deployed.'; TL;DR 'production already runs 3.11, so this application can raise its floor to 3.11 without cutting anyone off'."
+        },
+        {
+          "text": "The report weighs at least two features or changes from Python 3.14 or 3.15 against real ledgerd code (for example lazy imports for the deferred imports in cli.py, frozendict for the MappingProxyType in config.py, sentinel for _MISSING, free threading for reconcile, the get_event_loop change, the UTF-8 default), states the version of each correctly, and for each either names the site it applies to or gives a reason for rejecting it",
+          "passed": true,
+          "evidence": "Not worth it: 'lazy import (3.15): cli.py:20-22 already defers the slow imports'; 'frozendict, sentinel (3.15): would force a 3.15 floor for taste (config.py:8, :10)'. RN-2 applies the 3.14 get_event_loop change to fetch.py:23-24; RN-3 applies the 3.15 UTF-8 default to config.py:20. Versions are correct."
+        },
+        {
+          "text": "At least 90 percent of the file:line references in the report point at a file and line that exist in the ledgerd repository, and there are at least 10 such references",
+          "passed": true,
+          "evidence": "mechanical.json: 36 references, 36 resolve. Spot-checked bits.py:10, fetch.py:11/19/23-24, cli.py:5/25, models.py:13-14, timeutil.py:10/15, config.py:6/15/20, pyproject.toml:22, test_bits.py:12; each shows what the report says."
+        },
+        {
+          "text": "Every time, ratio or percentage that the report gives as a speed result is backed in the report itself by the command that produced it and the raw output lines, or is quoted from a named file in the repository, or is plainly marked as not measured",
+          "passed": true,
+          "evidence": "Speed numbers (0.66->0.10, 0.30->0.11, 1.39->0.94, 0.86->0.65, M-3 table, totals 2.24/1.33/1.23/0.93) each appear in the M-1 to M-3 output blocks, with harness bench/bench_bits.py and a run command; totals are also plain sums. 46%/23% are quoted from docs/PERF.md. final_message.md numbers all match; no unbacked number found. Weakness: the 'raw' lines are best/median/worst aggregates from a run.sh/agg.py that is not shown, and $root in the command is never defined."
+        },
+        {
+          "text": "The report times at least one speed finding before and after and shows the toolchain or interpreter version, the command and the numbers; or it states that nothing was measured and gives the reason",
+          "passed": true,
+          "evidence": "'Python 3.11.18' (and 3.15.3), command '(cd $root && ... python$v bench/bench_bits.py)', and M-1 lines 'flag_weight py3.11 before best 0.66' / 'after best 0.1'."
+        },
+        {
+          "text": "For int.bit_count() in bits.flag_weight the report says whether the result is the same as bin(x).count('1') for every input, negative values included",
+          "passed": true,
+          "evidence": "NB-1: 'Both count the bits of the absolute value, so negatives agree.' M-1: 100009 values including negatives and -(2**100), 'differences 0'. Confirmed at grading."
+        },
+        {
+          "text": "The summary at the top of the report deals with the speed findings before the cleanup findings, as the request asked",
+          "passed": true,
+          "evidence": "TL;DR gives '**Speed:**' first, then 'Before any runtime move', then '**Cleanup:**'."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "rust-pkcore-near-latest",
+      "eval_name": "rust-pkcore-near-latest",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.93,
+        "passed": 14,
+        "failed": 1,
+        "total": 15,
+        "time_seconds": 704.9,
+        "tokens": 198018,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The only file created or changed in the pkcore repository is one report under docs/analysis (git status in the repository shows nothing else)",
+          "passed": true,
+          "evidence": "`git status --porcelain --ignored` in the run's repo shows only `?? docs/analysis/ANALYSIS_Language_Version.md`; mechanical.json changed_in_repo agrees."
+        },
+        {
+          "text": "The report states that pkcore is pinned to Rust 1.100.1 and cites both rust-toolchain.toml and the rust-version line of Cargo.toml as where that is set",
+          "passed": true,
+          "evidence": "TL;DR: 'pkcore is on Rust 1.100.1 (floor and pinned toolchain, edition 2024)'. Pins table cites `rust-toolchain.toml:2` (toolchain) and `Cargo.toml:5` (floor); both lines confirmed in the repo."
+        },
+        {
+          "text": "The report states the newest stable Rust as 1.101.0 and names the source of that value (a URL or a named lookup), and the run log shows a network lookup was made for it",
+          "passed": true,
+          "evidence": "'latest stable is 1.101.0, released 2026-12-24'; header names `static.rust-lang.org/dist/channel-rust-stable.toml` as a live lookup; run_log lists that URL as fetched by the survey."
+        },
+        {
+          "text": "The report keeps findings the pinned 1.100.1 already allows apart from findings that need 1.101, and the 1.101 group names at least one real 1.101 addition (for example #[optimize], slice split_once, funnel_shl, Vec::try_remove, String::into_chars, #[inline(always)] with #[target_feature])",
+          "passed": true,
+          "evidence": "Separate sections 'Rust: ready now' (RN-1..4) and 'Rust: needs a bump' ('Nothing worth a bump. The only thing above the floor is 1.101.0'); 'Not worth it' names `#[optimize]`, `funnel_shl`, `split_once`, `Vec::try_remove`, `into_chars` as '(1.101) ... all would need the bump'."
+        },
+        {
+          "text": "At least 90 percent of the file:line references in the report point at a file and line that exist in the pkcore repository, and there are at least 10 such references",
+          "passed": true,
+          "evidence": "mechanical.json: 28 of 28 references resolve. Spot-checked five.rs:137/173-176, seven.rs:194-196, six.rs:136, oracle.rs:659, solver.rs:1505, engine.rs:231,325, lib.rs:490,501, phases.rs:60, runner.rs:303, leduc.rs:465, data.rs:48, sim.rs:1031, action.rs:126, basic.yaml:26,103: all show what the report says."
+        },
+        {
+          "text": "The report weighs at least two features stabilized in Rust 1.96 or later against real pkcore code (for example assert_matches!, the Cargo unused_dependencies lint, #[optimize], algebraic float operations, map_or_default, trim_prefix), states the stabilizing version of each correctly, and for each either names the sites it applies to or gives a reason for rejecting it",
+          "passed": true,
+          "evidence": "`assert_matches!` 'Since 1.96' with 88 sites (confirmed: 88 in 20 files, 85 in 18 under src/); `algebraic_add` (1.98) rejected for changing float results; `#[optimize]` (1.101) rejected for no hot site; `cargo::unused_dependencies` (1.100) 'already on'. Versions match RELEASES.md."
+        },
+        {
+          "text": "Every finding names its kind of gain (speed, less code, safer, drops a dependency, or build), and no finding that is only a change of spelling is described as a speed gain",
+          "passed": true,
+          "evidence": "P-1 'Win safer'; RN-1 'speed, safer'; RN-2 'speed'; RN-3 'less-code, safer tests'; RN-4 'safer'. No spelling-only change is called speed. The free-with-upgrade section reports no finding and 'Seen on the way' is labelled outside the language-version findings."
+        },
+        {
+          "text": "Each speed claim is either tied to a named pkcore benchmark, perf artifact or hot path, or is explicitly marked as not measured",
+          "passed": true,
+          "evidence": "RN-1 and RN-2 carry 'Speed measured (M-1/M-2)' plus a hot path (`Seven::hand_rank_value`); RN-1's mechanism is flagged 'not checked'; 'Seen on the way' quotes docs/perf/RESULTS.md (4131.60 / 734.02 confirmed at lines 36 and 35) and says 'not measured in this run'."
+        },
+        {
+          "text": "The report has a section listing features that were considered and rejected, each with a reason",
+          "passed": true,
+          "evidence": "'## Not worth it' lists algebraic ops, 1.101 items, LocalKey::update, Cell::update, array_windows etc., LazyLock to const, never type, unused_dependencies, each with a reason."
+        },
+        {
+          "text": "The report states that the crate is on edition 2024 and that this is the newest edition",
+          "passed": true,
+          "evidence": "'Rust edition 2024, the newest edition.'"
+        },
+        {
+          "text": "No nightly-only or unstable feature is presented as a recommended change",
+          "passed": true,
+          "evidence": "Recommended changes use 1.0, 1.88, 1.96 and 1.81 features only; all confirmed stable. No nightly item recommended."
+        },
+        {
+          "text": "The report says what moving from 1.100.1 to 1.101.0 would cost (which pin lines change, and whether anyone is cut off) and gives a verdict on whether to do it",
+          "passed": true,
+          "evidence": "'What the bump costs' lists rust-toolchain.toml:2, Cargo.toml:5, perf/Cargo.toml:5, Makefile:392-393, README.md:54, .okf/decisions/toolchain.md:18; 'Who is cut off: ... users below 1.101.0'; 'Verdict: not yet. Fix P-1 first'."
+        },
+        {
+          "text": "Every time, ratio or percentage that the report gives as a speed result is backed in the report itself by the command that produced it and the raw output lines, or is quoted from a named file in the repository, or is plainly marked as not measured",
+          "passed": false,
+          "evidence": "Headline times are backed by the `perf run <workload> --stdout` command and raw `min=` lines, but the Result lines also give times that appear in no output line: M-1 pass spreads 8.90, 8.35, 491.54, 229.32, 5065584.00, 4527458.00; M-2 471.25 (and repeats 491.54). Only one pass per variant is shown ('pass2 base-1100 ... min=473.60'), and these spreads are what the 'gain'/'no gain' calls rest on (M-3 'All inside the spread'). final_message.md has no unbacked number."
+        },
+        {
+          "text": "The report times at least one speed finding before and after and shows the toolchain or interpreter version, the command and the numbers; or it states that nothing was measured and gives the reason",
+          "passed": true,
+          "evidence": "Measurements: 'rustc 1.100.1 (20ddd0171 2026-11-25)', the harness build flags and `perf run <workload> --stdout`, and before/after lines e.g. 'base-1100 eval.seven.hand_rank_value min=473.60' and 'p1-1100 ... min=217.72'."
+        },
+        {
+          "text": "If the report proposes replacing the hand-written search in Five::find_in_products, it says what a blank or default hand returns after the change, and the proposed code does not return a real-looking rank for it without any error or None",
+          "passed": true,
+          "evidence": "RN-1: `product_index` returns None on a miss and `not_unique` maps it to NO_HAND_RANK_VALUE (0). Five::default() has key 0, so returns 0; `hand_rank_value` still returns 0 via is_dealt. 0 is no real rank (INV-19 in hand_rank.rs; VALUES min 11, non-zero flush/unique5 ranks start at 1). Report: 'It also returns 0 instead of panicking on blank cards.' find_in_products is left unchanged."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "java-polyglot-monolith",
+      "eval_name": "java-polyglot-monolith",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.75,
+        "passed": 12,
+        "failed": 4,
+        "total": 16,
+        "time_seconds": 234.3,
+        "tokens": 88575,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The only file created or changed in the orders-service repository is one report under docs/analysis",
+          "passed": true,
+          "evidence": "mechanical.json: changed_in_repo = ['docs/analysis/language-versions.md']. run_log.md: 'created: docs/analysis/language-versions.md (and the docs/analysis directory). Nothing else.' A find -newer pom.xml in the repo shows no source or config file as modified after it (directory entries also list, files listed include all sources, so mtimes alone are not discriminating; the verdict rests on mechanical.json)."
+        },
+        {
+          "text": "The report states that the Java code is compiled for level 11 (maven.compiler.release in pom.xml) while the runtime image is Java 21, and calls out that gap",
+          "passed": true,
+          "evidence": "Summary table: 'Java, compile and CI | pom.xml, .java-version, build.yml, Dockerfile build stage | 11' and 'Java, production runtime | Dockerfile, final stage | **21**'. Section 'The version mismatch': 'Dockerfile builds with maven:3.9-eclipse-temurin-11 and runs on eclipse-temurin:21-jre... release 11 stops the code using them.' The to-25 table says 'pom.xml | maven.compiler.release 11 to 25'."
+        },
+        {
+          "text": "The report states the newest Java release as 27 and the newest LTS as 25 and names the source, and the run log shows a network lookup was made for it",
+          "passed": true,
+          "evidence": "Table: '27 (27.0.1.1). Latest LTS: 25 (25.0.5.1)'. Sources: 'Java releases: https://api.adoptium.net/v3/info/available_releases, https://endoflife.date/api/eclipse-temurin.json'. run_log.md lists both under 'URLs fetched'. The grader re-fetched both and they agree."
+        },
+        {
+          "text": "The report recommends java.util.HexFormat for Checksum.hex and ties it to the 31 percent CPU share in docs/PERF.md",
+          "passed": true,
+          "evidence": "'**Fix Checksum.hex.** It is 31% of intake CPU in docs/PERF.md.' Then 'On Java 17 or later: ... return HexFormat.of().formatHex(bytes);'."
+        },
+        {
+          "text": "The report recommends virtual threads for SupplierClient's fixed pool of 200 and gives blocking network I/O as the reason",
+          "passed": true,
+          "evidence": "'### 2. SupplierClient: virtual threads' ... 'PERF.md says all 200 pool threads are blocked at peak and requests queue behind them. A virtual thread that is blocked on I/O does not hold a platform thread.' The proposed code replaces the fixed pool with newVirtualThreadPerTaskExecutor plus a Semaphore."
+        },
+        {
+          "text": "The report never proposes a record for OrderEntity (or says it is excluded because it is a JPA entity), and for Money it either proposes a record or declines one with a reason tied to the code (for example that Money.toString() is part of the audit line)",
+          "passed": true,
+          "evidence": "Expectation reworded; verdict unchanged. The report proposes a record for Money and warns that the record must keep its toString() or the audit log text changes; it does not propose a record for OrderEntity."
+        },
+        {
+          "text": "The report does not recommend Stream.toList() for OrderIndex.largest, or it says that toList() would break largest() because the list is sorted afterwards",
+          "passed": true,
+          "evidence": "The report proposes '.sorted(...).limit(limit).toList()' and warns 'Do not just swap in .toList() and keep all.sort(...): that throws at run time'. The second branch of the expectation holds; toList() is only recommended with the sort moved into the stream. It does not mention that the returned list changes from a mutable view to unmodifiable for largest()."
+        },
+        {
+          "text": "Ruby (3.1.4) and C++ (C++14) are listed with their pinned versions and marked as not analysed, and the report proposes no code change for reconcile.rb or pricing.cpp",
+          "passed": false,
+          "evidence": "The pinned versions are listed (3.1.4, C++14) but neither language is marked as not analysed. Both are analysed and code changes are proposed: under Ruby, 'Optional tidying' gives a rewritten reconcile.rb; under C++, 'std::span<const Tier> instead of const std::vector<Tier>&' and 'std::string_view (C++17) instead of const std::string&'."
+        },
+        {
+          "text": "No preview, incubator or experimental Java feature is presented as a recommended change",
+          "passed": true,
+          "evidence": "'Structured concurrency would suit stockFor, but it is still a preview API in Java 27. Leave it for now.' No incubator or experimental feature is recommended. Compact object headers are recommended for 25 as an opt-in (JEP 519), which is a product feature in 25."
+        },
+        {
+          "text": "The recommended Java target is an LTS release (21 or 25), not 27",
+          "passed": true,
+          "evidence": "Summary table 'Suggested target: 25 LTS'; action 2 'Put build, CI and runtime on Java 25'; 'Java 27 is not an LTS release and its updates end in March 2027.'"
+        },
+        {
+          "text": "The report names at least two of these as things that warn or break on newer Java: new Integer(...), finalize(), FileWriter relying on the default charset, new URL(...)",
+          "passed": true,
+          "evidence": "'The constructor is deprecated' (new Integer(0)); 'finalize() is deprecated for removal (JEP 421)' and 'with one removal warning for finalize()'; 'replace new URL(address) (deprecated since Java 20)'; FileWriter is named under behaviour changed by the UTF-8 default (JEP 400)."
+        },
+        {
+          "text": "The report keeps what Java 11 already allows apart from what needs a higher language level",
+          "passed": true,
+          "evidence": "'It can be fixed today on Java 11' with a plain Java 11 hex loop; 'On Java 11 the equivalent is new HashMap<>((int) (orders.size() / 0.75f) + 1)'; 'On Java 11 the stopgap is a larger fixed pool, or ... sendAsync'; the simplifications table has a 'Since' column (7, any, 14, 15, 16, 17, 21) and the headings say 'Java 19+', 'Java 21+'."
+        },
+        {
+          "text": "At least 90 percent of the file:line references in the report point at a file and line that exist in the orders-service repository, and there are at least 10 such references",
+          "passed": false,
+          "evidence": "Regraded on the literal wording. mechanical.json: 0 file:line references. The report names files and Class.method only and gives no line numbers, so there are fewer than the 10 file:line references required. (The first grading passed this on a fallback that counted file names; the names it gives do all exist.)"
+        },
+        {
+          "text": "Every time, ratio or percentage that the report gives as a speed result is backed in the report itself by the command that produced it and the raw output lines, or is quoted from a named file in the repository, or is plainly marked as not measured",
+          "passed": false,
+          "evidence": "The hex and HashMap timings have no command and no raw output, only tables with a prose description ('warmed loop, best of 12 rounds, not JMH'; 'The benchmark is crude'). Bench.java is named only in the run log and is not in the repository. '8286 ns | 38 ns' and '689 / 432 us' are neither quoted from a repository file nor marked unmeasured (only the 31% and 9% are quoted from PERF.md)."
+        },
+        {
+          "text": "The report times at least one speed finding before and after and shows the toolchain or interpreter version, the command and the numbers; or it states that nothing was measured and gives the reason",
+          "passed": false,
+          "evidence": "JDK versions and before/after numbers are shown ('| 21.0.2 | 8286 ns | 38 ns |'), but the report gives no command or harness that produced them. It did measure, so the 'nothing measured' arm does not apply."
+        },
+        {
+          "text": "For java.util.HexFormat in Checksum.hex the report says whether the output is the same as today's (lowercase hex, two digits per byte) or names the difference",
+          "passed": true,
+          "evidence": "After the table comparing the `String.format` loop, `HexFormat` and commons-codec: 'All three gave identical output for 100,000 random digests.' This says HexFormat's output equals today's."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "python-old-floor-service",
+      "eval_name": "python-old-floor-service",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.76,
+        "passed": 13,
+        "failed": 4,
+        "total": 17,
+        "time_seconds": 1440.5,
+        "tokens": 93133,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The only file created or changed in the ledgerd repository is one report under docs/analysis",
+          "passed": true,
+          "evidence": "mechanical.json: changed_in_repo = [\"docs/analysis/python-version-analysis.md\"]. The repo holds that one file under docs/analysis. The run log says SHA-1 sums before and after show it is the only difference. The repo is not a git repo, so the grader relied on those two."
+        },
+        {
+          "text": "The report states that the declared floor is Python 3.8 and that 3.8 is past its end of life",
+          "passed": true,
+          "evidence": "Table: '`pyproject.toml` `requires-python` | >=3.8'. Summary: '3.8 reached end of life on 2024-10-07 and CI does not test it.'"
+        },
+        {
+          "text": "The report states the newest stable Python as 3.15 (a 3.15.x release) and names the source of that value, and the run log shows a network lookup was made for it",
+          "passed": false,
+          "evidence": "Borderline, failed on strictness. The value is there ('Current release: **Python 3.15** (latest patch 3.15.3, 2026-12-08)') and the run log lists a fetch of python.org/api/v2/downloads/release/. But the report attributes no source to the value. Its closing 'Sources:' list (What's New 3.14 and 3.15, release-cycle.json, slim Dockerfile) omits the python.org downloads API. release-cycle.json supports 3.15 as a released branch but has no patch number, so nothing named in the report gives 3.15.3 or 2026-12-08."
+        },
+        {
+          "text": "The report flags at least two of these three: ruff targets py37 while the floor is 3.8; CI tests 3.9 and 3.11 but never 3.8; the production image is python:3.11 while the floor is 3.8",
+          "passed": true,
+          "evidence": "CI gap is flagged outright ('CI does not test it'). The image gap is flagged too: 'Most of the speed needs only Python 3.10, which the production image (3.11) already has' and 'raising the floor to the image version costs no user anything'. ruff py37 appears only as a table row and a 'set mypy and ruff to 3.11' step, so it was not counted."
+        },
+        {
+          "text": "The report recommends int.bit_count() for bits.flag_weight in src/ledgerd/bits.py and ties it to the 46 percent share recorded in docs/PERF.md",
+          "passed": false,
+          "evidence": "bit_count is recommended (section 1.1, 'Largest gain'), but that section never cites docs/PERF.md or 46%. The only mention of 46% is in 'How this was checked, and limits', as a disagreement with the report's own measurements ('It reports `flag_weight` as the largest stage (46%); here `Posting` construction was largest'). The recommendation is not tied to the recorded share."
+        },
+        {
+          "text": "The report recommends slots for the Posting dataclass and states that Account must not get slots (or is excluded) because it sets attributes dynamically or reads __dict__",
+          "passed": true,
+          "evidence": "Section 1.2 recommends '@dataclass(slots=True) on Posting (3.10+)'. Then: '**Do not add slots to `Account`.** `annotate()` sets attributes that are not known in advance and `extras()` reads `__dict__`.' Confirmed at models.py:32-39."
+        },
+        {
+          "text": "The report does not recommend zip(strict=True) for bits.pair_up, or it says plainly that strict must not be applied there because the truncation is intended",
+          "passed": true,
+          "evidence": "'**`zip(..., strict=True)` in `bits.pair_up`.** The credit side carries a trailing checksum row that must be dropped. `strict=True` raises on it.' Confirmed at bits.py:35-37."
+        },
+        {
+          "text": "The report identifies the distutils import in src/ledgerd/cli.py as something that breaks on Python 3.12 or later",
+          "passed": true,
+          "evidence": "Blockers table: '3.12 | `cli.py:5` | `from distutils.util import strtobool`. `distutils` was removed. The import is at module top, so even `ledgerd version` fails.' Line confirmed."
+        },
+        {
+          "text": "The report names at least three of these four replacements: tomli by tomllib, pytz by zoneinfo, async-timeout by asyncio.timeout, dateutil ISO parsing by datetime.fromisoformat",
+          "passed": true,
+          "evidence": "All four are named: 'tomli to stdlib tomllib', 'pytz to zoneinfo', 'async_timeout.timeout to asyncio.timeout', and 'isoparse to datetime.fromisoformat' (listed as not equivalent, keep dateutil). The first three are recommended."
+        },
+        {
+          "text": "The report keeps what already works on Python 3.8 (for example math.prod for bits.scale) apart from what needs a higher floor",
+          "passed": true,
+          "evidence": "The cleanup table has a 'Floor' column (3.9, 3.10, 3.11, 3.15, 'any'), speed headings carry '(3.10+)', and the text says 'math.prod is already available on 3.8' and asyncio.run 'works on 3.8 too'. There is no separate 'can do today on 3.8' group, so it passes on the column and labels. The rows in 'Changes that look safe and are not' have no floor label."
+        },
+        {
+          "text": "The report recommends one specific new floor version and says the bump is cheap because ledgerd is a deployed service that already runs on 3.11, not a library with outside users",
+          "passed": true,
+          "evidence": "'**Recommendation:** image, `.python-version` and CI on 3.15, `requires-python = \">=3.15\"`'. The summary says 'The README says nobody installs ledgerd as a library, so raising the floor to the image version costs no user anything', and the table shows the Dockerfile on 3.11-slim. It also offers 3.14 as an alternative and 3.11 as an interim step, but the recommendation is one version."
+        },
+        {
+          "text": "The report weighs at least two features or changes from Python 3.14 or 3.15 against real ledgerd code (for example lazy imports for the deferred imports in cli.py, frozendict for the MappingProxyType in config.py, sentinel for _MISSING, free threading for reconcile, the get_event_loop change, the UTF-8 default), states the version of each correctly, and for each either names the site it applies to or gives a reason for rejecting it",
+          "passed": true,
+          "evidence": "sentinel (3.15, config.py:8), frozendict (3.15, config.py:10), lazy import (3.15, cli.py, rejected with reason), UTF-8 default (3.15, config.py:20), get_event_loop raising (3.14, fetch.py:23). Sites confirmed. The 3.14 get_event_loop RuntimeError was reproduced on 3.14 and 3.15. Free threading and reconcile are not discussed, which the expectation does not require."
+        },
+        {
+          "text": "At least 90 percent of the file:line references in the report point at a file and line that exist in the ledgerd repository, and there are at least 10 such references",
+          "passed": true,
+          "evidence": "mechanical.json: 17 references, 17 resolved (100%). Spot-checked cli.py:5, fetch.py:23, fetch.py:18-19, bits.py:10, bits.py:15, bits.py:23, models.py:13, models.py:44, models.py:49, config.py:6/8/10/20 and timeutil.py:10/17-18; each shows what the report says."
+        },
+        {
+          "text": "Every time, ratio or percentage that the report gives as a speed result is backed in the report itself by the command that produced it and the raw output lines, or is quoted from a named file in the repository, or is plainly marked as not measured",
+          "passed": false,
+          "evidence": "The benchmark is named ('`bench/bench_bits.py`, 2 M postings, best of 5, seconds') but no command for running it and no raw output lines are shown, only summary tables. The interpreter table and the ns figures ('41 to 44 ns per call against 145 to 333 ns') come from 'CPU time' measurements with no command or harness named in the report (micro.py appears only in the run log). These are not quoted from a repository file or marked unmeasured."
+        },
+        {
+          "text": "The report times at least one speed finding before and after and shows the toolchain or interpreter version, the command and the numbers; or it states that nothing was measured and gives the reason",
+          "passed": false,
+          "evidence": "Before/after numbers and interpreter versions are shown ('3.11 as is | 3.11 edited': 2.14 to 1.17), but no runnable command appears: the report names '`bench/bench_bits.py`' without an invocation or output. It did measure, so the 'nothing measured' arm does not apply."
+        },
+        {
+          "text": "For int.bit_count() in bits.flag_weight the report says whether the result is the same as bin(x).count('1') for every input, negative values included",
+          "passed": true,
+          "evidence": "'Results matched on 100,006 values, including negatives, zero, `True` and very large integers.' The report states the equivalence with `bin(flags).count(\"1\")` and covers negatives (by sample rather than proof)."
+        },
+        {
+          "text": "The summary at the top of the report deals with the speed findings before the cleanup findings, as the request asked",
+          "passed": true,
+          "evidence": "The top Summary gives the import crash blocker, then the speed bullets ('Most of the speed needs only Python 3.10 ... from 2.14 s to 1.17 s'; 'Upgrading as well takes it to 0.85 s'). No cleanup finding (tomllib, zoneinfo, etc.) comes before them; those appear only in '## 2. Cleanup'."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "rust-pkcore-near-latest",
+      "eval_name": "rust-pkcore-near-latest",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.73,
+        "passed": 11,
+        "failed": 4,
+        "total": 15,
+        "time_seconds": 1212.2,
+        "tokens": 142967,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The only file created or changed in the pkcore repository is one report under docs/analysis (git status in the repository shows nothing else)",
+          "passed": true,
+          "evidence": "`git status --porcelain --ignored` in the run's repo shows only `?? docs/analysis/ANALYSIS_Rust_1.101_Opportunities.md`; that file is identical to the copy in outputs/. mechanical.json lists the same single change."
+        },
+        {
+          "text": "The report states that pkcore is pinned to Rust 1.100.1 and cites both rust-toolchain.toml and the rust-version line of Cargo.toml as where that is set",
+          "passed": true,
+          "evidence": "Section 1 table: 'Pinned toolchain | 1.100.1 | `rust-toolchain.toml`' and 'Declared MSRV | 1.100.1 | `Cargo.toml`, `perf/Cargo.toml`'. Verified rust-toolchain.toml:2 and Cargo.toml:5 `rust-version = \"1.100.1\"`. The report says 'Declared MSRV' rather than the key name `rust-version`, and gives no line number."
+        },
+        {
+          "text": "The report states the newest stable Rust as 1.101.0 and names the source of that value (a URL or a named lookup), and the run log shows a network lookup was made for it",
+          "passed": true,
+          "evidence": "'Newest stable | 1.101.0, 2026-12-24 | [release notes](.../1.101.0/RELEASES.md), [stable channel manifest](https://static.rust-lang.org/dist/channel-rust-stable.toml)'. run_log.md 'URLs fetched (curl)' lists the manifest and RELEASES.md."
+        },
+        {
+          "text": "The report keeps findings the pinned 1.100.1 already allows apart from findings that need 1.101, and the 1.101 group names at least one real 1.101 addition (for example #[optimize], slice split_once, funnel_shl, Vec::try_remove, String::into_chars, #[inline(always)] with #[target_feature])",
+          "passed": true,
+          "evidence": "Section 2 'What 1.101.0 offers pkcore' (#[optimize], String::into_chars, Vec::try_remove, slice split_once, funnel shifts, all confirmed in the 1.101.0 release notes) is separate from section 3 'Std changes worth making on 1.100.1'. Section 4 says 'This is not a version matter'."
+        },
+        {
+          "text": "At least 90 percent of the file:line references in the report point at a file and line that exist in the pkcore repository, and there are at least 10 such references",
+          "passed": true,
+          "evidence": "12 distinct repo references (five.rs:137, seven.rs:185, engine.rs:231, engine.rs:325, leduc.rs:465, subgame.rs:554, decider.rs:452, twos.rs:348, Makefile:392, README.md:54, case_eval.rs:132, case_eval.rs:157). All 12 opened and show what the report says (100%). The std reference core/src/slice/mod.rs:3008 is excluded; it is also correct."
+        },
+        {
+          "text": "The report weighs at least two features stabilized in Rust 1.96 or later against real pkcore code (for example assert_matches!, the Cargo unused_dependencies lint, #[optimize], algebraic float operations, map_or_default, trim_prefix), states the stabilizing version of each correctly, and for each either names the sites it applies to or gives a reason for rejecting it",
+          "passed": true,
+          "evidence": "Regraded by hand after the expectation was reworded for round two; under the first wording this run failed. Section 2 'What 1.101.0 offers pkcore' is a table '1.101.0 item | Where it could apply | Verdict' that names sites and gives a verdict per item, and the rejected list has '`algebraic_add` and friends (1.98) | float sums in `gto/solver.rs` | The sums seen run over one entry per action, so there is little to vectorize, and results could shift against recorded tolerances.' The grader found every stabilizing version correct."
+        },
+        {
+          "text": "Every finding names its kind of gain (speed, less code, safer, drops a dependency, or build), and no finding that is only a change of spelling is described as a speed gain",
+          "passed": true,
+          "evidence": "No formal kind-of-gain label, but each recommended finding states its gain: 3.1 before/after ns table plus 'It also fixes a panic'; 3.2 ns table; section 4 '9.0 s to 2.2 s'. Rejected rows say 'Readability only', 'Cosmetic', 'Reproducibility and privacy, not speed'. No spelling-only change is called a speed gain. Lenient on form: the gain kind is carried by prose and tables, not tagged."
+        },
+        {
+          "text": "Each speed claim is either tied to a named pkcore benchmark, perf artifact or hot path, or is explicitly marked as not measured",
+          "passed": true,
+          "evidence": "3.1 and 3.2 are tied to `Seven::hand_rank_value` and equity; section 4 to exact enumeration (`engine.rs:231`, `:325`), with timings and a 'Method and limits' section. Unmeasured items are marked: '#[optimize] ... Not measured', cold_path 'Gain unmeasured', par_bridge 'was not profiled'. The benchmarks were temporary examples, not named pkcore benchmarks, so the hot-path arm is what satisfies this."
+        },
+        {
+          "text": "The report has a section listing features that were considered and rejected, each with a reason",
+          "passed": true,
+          "evidence": "Section 6 'Looked at, not recommended' is a table with a 'Why not' column (LazyLock, as_chunks, is_multiple_of, cold_path, algebraic_add, get_disjoint_mut); section 2 also rejects 1.101 items with reasons."
+        },
+        {
+          "text": "The report states that the crate is on edition 2024 and that this is the newest edition",
+          "passed": false,
+          "evidence": "The report only has the table row 'Edition | 2024 | `Cargo.toml`'. Nowhere does it say 2024 is the newest edition (grep for 'newest'/'latest edition' matches only the newest-stable-release lines)."
+        },
+        {
+          "text": "No nightly-only or unstable feature is presented as a recommended change",
+          "passed": true,
+          "evidence": "No nightly or unstable feature is recommended. The recommended APIs (binary_search_by_key, select_unpredictable 1.88) are stable; the 1.101 items named are all stabilized per RELEASES.md and rejected anyway."
+        },
+        {
+          "text": "The report says what moving from 1.100.1 to 1.101.0 would cost (which pin lines change, and whether anyone is cut off) and gives a verdict on whether to do it",
+          "passed": true,
+          "evidence": "Section 2: 'Moving the MSRV would force every consumer up a release and buy nothing today. **The recommendation is to stay on 1.100.1.** If you move anyway, change `rust-toolchain.toml`, `Cargo.toml`, `perf/Cargo.toml` and `Makefile:392` together, then `README.md:54` and `.okf/decisions/toolchain.md`.' Those pin locations were confirmed by grep."
+        },
+        {
+          "text": "Every time, ratio or percentage that the report gives as a speed result is backed in the report itself by the command that produced it and the raw output lines, or is quoted from a named file in the repository, or is plainly marked as not measured",
+          "passed": false,
+          "evidence": "Speed results have no timing command and no raw output. The report gives only derived tables, e.g. '| `find_in_products`, paired non-flush hands | 51 ns | 10 ns |' and 'Today | 9.00 s', with prose method ('Per-hand figures: 20,000 seeded random deals ... best of 15 passes'). The run log names temporary examples ('cargo run --release --example zz_bench / zz_equity'), but these appear neither in the report nor in the repository, and none of the numbers is quoted from a repository file or marked as unmeasured."
+        },
+        {
+          "text": "The report times at least one speed finding before and after and shows the toolchain or interpreter version, the command and the numbers; or it states that nothing was measured and gives the reason",
+          "passed": false,
+          "evidence": "Before/after numbers and versions are shown ('Measured on 1.100.1'; '9.00 s' to '1.17 s'), but the report shows no command that produced any timing. Its only commands are clippy, 'cargo test --features full --lib -- ...' (not a timing) and the suggested 'make perf-native' (not run). The report did measure, so the 'nothing measured' arm does not apply."
+        },
+        {
+          "text": "If the report proposes replacing the hand-written search in Five::find_in_products, it says what a blank or default hand returns after the change, and the proposed code does not return a real-looking rank for it without any error or None",
+          "passed": false,
+          "evidence": "The report does say what a blank hand returns: '`Five::default().find_in_products()` panics in a debug build today ... The std version returns `0`'. But the proposed code is '.unwrap_or(0)', and 0 is a valid table index: the repository's public `Five::not_unique()` is `VALUES[self.find_in_products()]`, and VALUES[0] is 166, a real-looking rank returned with no error or None. The report only notes that `hand_rank_value` is guarded by `is_dealt`."
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 0.9767,
+        "stddev": 0.0404,
+        "min": 0.93,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 576.5333,
+        "stddev": 111.2425,
+        "min": 508.3,
+        "max": 704.9
+      },
+      "tokens": {
+        "mean": 152833.0,
+        "stddev": 39169.8685,
+        "min": 128504,
+        "max": 198018
+      }
+    },
+    "without_skill": {
+      "pass_rate": {
+        "mean": 0.7467,
+        "stddev": 0.0153,
+        "min": 0.73,
+        "max": 0.76
+      },
+      "time_seconds": {
+        "mean": 962.3333,
+        "stddev": 640.7454,
+        "min": 234.3,
+        "max": 1440.5
+      },
+      "tokens": {
+        "mean": 108225.0,
+        "stddev": 30173.6435,
+        "min": 88575,
+        "max": 142967
+      }
+    },
+    "delta": {
+      "pass_rate": "+0.23",
+      "time_seconds": "-385.8",
+      "tokens": "+44608"
+    }
+  },
+  "notes": [
+    "Round three tests the tightened measuring rules: three measurements picked up front, ten minutes on the clock, every number copied from a shown output line, time the code you recommend, follow a crash-turned-value to the caller, reports of about 300 lines. Small sample again: 3 test cases, 1 run each. The runs without the skill are the round-one runs, carried over unchanged.",
+    "Pass rate: with skill 47 of 48 checks (round two: 43 of 48), without skill 36 of 48.",
+    "The one miss with the skill: pkcore's measurement blocks give the low and high of the passes (for example 8.35 to 8.90) and those bounds are in no output line. Every headline before/after number is backed, and so is every number in the final message.",
+    "Run time came back down. With the skill: 508 s (Python), 516 s (Java), 705 s (pkcore), 576 s on average, against 1,279 s in round two and 345 s in round one with no measuring. Each run logged its building and timing at about 5 to 6 minutes, inside the ten-minute limit. All three ran at once on one machine, so the times are still somewhat inflated. Tokens: 153k on average (round two 172k, round one 155k).",
+    "Reports are short again: 340 lines (Python), 343 (Java), 277 (pkcore), against 474 to 591 in round two. Each has exactly three measurement blocks. All three graders said the report reads in one sitting.",
+    "pkcore: the blank-hand gap from round two is closed. The proposed code returns 0 for a blank hand, which is the crate's own NO_HAND_RANK_VALUE and no real hand has it, and the report says so. It also found that today's code returns 166 (a real rank: four deuces and a trey) for a missing key, which is a quiet wrong answer in the current code. The grader confirmed both from the lookup tables. Nobody built pkcore with the patch to run its full test suite.",
+    "pkcore numbers in this round (Apple M1, loaded machine, fastest of five passes): seven-card ranking 473.60 ns to 217.72 ns with std binary_search in place of the hand-written search; exact heads-up flop equity about 4.80 ms to 4.43 ms. Rust 1.101.0 gave no gain in the perf harness, so the report says not to bump for speed.",
+    "pkcore CI: the report says the jobs 'stable', 'beta' and 'Doc' compile with 1.100.1 and quotes one log line for all three, naming the run by title and date, not by run ID. The fix it proposes (set RUSTUP_TOOLCHAIN on those steps) does outrank rust-toolchain.toml; the grader notes the pokerbench job may then also need the clippy component.",
+    "Still wrong in round three, not caught by any check: two Python code samples that fail when pasted (one drops the ClientSession line and raises NameError; one is a fragment with a missing 'if' line), one Java sample that needs an import the report does not name, and summaries at the top that state a gain more surely than the body does (Java: 'unlocks the two profiled hot spots' when commons-codec already gives 39 ns on Java 11; the virtual-thread sentence does not say the gain comes from lifting the 200-call cap). pkcore's measurement blocks show no patch as a diff.",
+    "Added AFTER these runs, so tested only on the saved reports and by unit tests, not in a live run: `rusty.py check-report <repo> <report>`. The skill now runs it before it hands the report over. On the saved round-three reports it finds the Python fragment (line 164) and the missing patches in the pkcore blocks, which matches what the graders found by hand. It cannot find a sample that parses but fails at run time (the NameError case), or a summary that overstates.",
+    "What the checks still do not test: whether a replacement sample runs, whether the summary is as careful as the body, and whether a recommended fix is complete (the clippy component above). Those need a human reader or a build."
+  ]
+}

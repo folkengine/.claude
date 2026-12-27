@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: rust-pkcore-near-latest
+expected_outcome: |
+  A report under docs/analysis for pkcore (a large Rust poker library, edition 2024, floor and toolchain both pinned
+  one release behind the newest stable). It states the pinned version from rust-toolchain.toml and Cargo.toml with
+  file:line, the newest stable release from a live lookup with its source, and that the gap is one release. Because the
+  floor is so recent, nearly all findings are features the pinned version already allows and the code does not use
+  (for example assert_matches!, #[expect], the newer integer and slice methods), each with real file:line sites that
+  were opened and judged, a named kind of win, and a rank. Speed claims are tied to pkcore's benchmarks or marked as
+  not measured. The one-release bump gets its own short section with what it unlocks and what it costs. Features that
+  were checked and rejected are listed with reasons. Nothing in the repo changes except the report file.
+context:
+  scaffold_script: place-files.sh

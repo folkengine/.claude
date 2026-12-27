@@ -1,0 +1,439 @@
+# Java features that replace an older way of writing the same thing.
+# The fields are explained at the top of rust.toml.
+# `since` is the release where the feature became final (no --enable-preview).
+# `find_manifest` runs over pom.xml and build.gradle(.kts).
+# `evidence` is a JEP number that must be on https://openjdk.org/projects/jdk/<since>/.
+# Library additions that had no JEP carry no evidence: check their javadoc `@since`.
+
+[meta]
+language = "java"
+covers_through = "27"
+
+# ── 9 to 11 ─────────────────────────────────────────────────────────────────
+
+[[feature]]
+id = "java.collection-factories"
+since = "9"
+title = "List.of, Set.of, Map.of"
+old = "Collections.unmodifiableList(Arrays.asList(...)), Collections.singletonList(x)"
+new = "List.of(...)"
+win = ["less-code", "speed"]
+find = ['Collections\.unmodifiable(?:List|Set|Map)\(\s*(?:new\b|Arrays\.asList)', 'Collections\.(?:singletonList|singleton|singletonMap|emptyList|emptySet|emptyMap)\(']
+have = ['\b(?:List|Set|Map)\.of\(']
+note = "List.of rejects null elements and is truly immutable. The compact layout is smaller and faster to iterate."
+
+[[feature]]
+id = "java.string-helpers"
+since = "11"
+title = "String.isBlank, strip, repeat, lines"
+old = "s.trim().isEmpty(), StringUtils.isBlank(s), a loop that appends n copies"
+new = "s.isBlank(), s.repeat(n)"
+win = ["less-code", "drops-dep"]
+find = ['\.trim\(\)\s*\.isEmpty\(\)', '\.trim\(\)\s*\.length\(\)\s*==\s*0', '\bStringUtils\.(?:isBlank|isNotBlank|repeat)\(']
+have = ['\.isBlank\(\)', '\.repeat\(']
+note = "strip() knows Unicode white space; trim() only cuts characters up to U+0020."
+
+[[feature]]
+id = "java.files-read-string"
+since = "11"
+title = "Files.readString, Files.writeString"
+old = "new String(Files.readAllBytes(path), UTF_8)"
+new = "Files.readString(path)"
+win = ["less-code"]
+find = ['new String\(\s*Files\.readAllBytes\(']
+have = ['Files\.(?:readString|writeString)\(']
+
+[[feature]]
+id = "java.http-client"
+since = "11"
+title = "java.net.http.HttpClient"
+old = "HttpURLConnection, Apache HttpClient or OkHttp for plain requests"
+new = "HttpClient.newHttpClient()"
+win = ["drops-dep", "less-code"]
+find = ['\bHttpURLConnection\b', '\borg\.apache\.http\.', '\bokhttp3\.']
+find_manifest = ['<artifactId>(?:httpclient5?|okhttp)</artifactId>', 'org\.apache\.httpcomponents', 'com\.squareup\.okhttp3']
+have = ['\bjava\.net\.http\.', '\bHttpClient\.new(?:HttpClient|Builder)\(']
+note = "HTTP/2 and async out of the box; HTTP/3 from JDK 26. The dependency goes only if nothing else needs it (interceptors, connection pools tuned by hand)."
+evidence = "321"
+
+# ── 12 to 17 ────────────────────────────────────────────────────────────────
+
+[[feature]]
+id = "java.switch-expressions"
+since = "14"
+title = "Switch expressions and arrow labels"
+old = "case X: ...; break; with a variable assigned in every branch"
+new = "var r = switch (x) { case X -> ...; };"
+win = ["less-code", "safer"]
+find = ['^\s*case\s+[^:>]+:\s*(?://.*)?$', '^\s*case\s+[^:>"]+:\s*\S']
+have = ['^\s*case\s+[^:]+->', '^\s*default\s*->']
+note = "No fall-through, and a switch over an enum or sealed type must cover every case."
+evidence = "361"
+
+[[feature]]
+id = "java.text-blocks"
+since = "15"
+title = 'Text blocks: """ ... """'
+old = 'string pieces joined with + and \n over many lines'
+new = 'a """ text block'
+win = ["less-code"]
+find = ['\\n"\s*\+\s*$']
+have = ['"""']
+evidence = "378"
+
+[[feature]]
+id = "java.records"
+since = "16"
+title = "Records"
+old = "a class with only final fields, a constructor, getters, equals, hashCode, toString; Lombok @Value or @Data"
+new = "record Point(int x, int y) {}"
+win = ["less-code", "drops-dep"]
+find = ['^\s*@(?:Value|Data)\b', '^\s*public\s+boolean\s+equals\(\s*Object\b']
+find_manifest = ['<artifactId>lombok</artifactId>', 'org\.projectlombok']
+have = ['^\s*(?:(?:public|private|protected|static|final)\s+)*record\s+\w+\s*[(<]']
+note = "Each hand-written equals() marks one candidate class: read it. Not for JPA entities, beans that need setters, or classes that extend another class. Getters become x(), not getX(): callers change."
+evidence = "395"
+
+[[feature]]
+id = "java.pattern-instanceof"
+since = "16"
+title = "Pattern matching for instanceof"
+old = "if (o instanceof Foo) { Foo f = (Foo) o; ... }"
+new = "if (o instanceof Foo f) { ... }"
+win = ["less-code", "safer"]
+find = ['instanceof\s+(\w+)\s*\)?\s*&&\s*\(\(\s*\1\s*\)']
+seq = [['instanceof\s+([\w.]+)(?:<[^>]*>)?\s*\)', '\(\s*[\w.]+(?:<[^>]*>)?\s*\)\s*\w']]
+have = ['instanceof\s+(?:final\s+)?[\w.]+(?:<[^>]*>)?\s+[a-z_]\w*\s*[)&|]']
+evidence = "394"
+
+[[feature]]
+id = "java.stream-to-list"
+since = "16"
+title = "Stream.toList()"
+old = ".collect(Collectors.toList())"
+new = ".toList()"
+win = ["less-code", "speed"]
+find = ['\.collect\(\s*(?:Collectors\.)?toList\(\)\s*\)']
+have = ['(?<!Collectors)\.toList\(\)']
+note = "toList() returns an unmodifiable list and is sized exactly. A caller that later adds to or sorts the result will throw: check what happens to each list."
+
+[[feature]]
+id = "java.sealed"
+since = "17"
+kind = "manual"
+title = "Sealed classes and interfaces"
+win = ["safer"]
+have = ['\bsealed\s+(?:interface|class|abstract)\b']
+note = "For a closed set of subtypes: the compiler then checks that a switch covers them all. Pairs with pattern switch (21)."
+evidence = "409"
+
+[[feature]]
+id = "java.hex-format"
+since = "17"
+title = "java.util.HexFormat"
+old = 'String.format("%02x", b) in a loop, DatatypeConverter.printHexBinary, commons-codec Hex'
+new = "HexFormat.of().formatHex(bytes)"
+win = ["speed", "drops-dep"]
+find = ['String\.format\(\s*"%0?2[xX]"', '\bDatatypeConverter\.(?:print|parse)HexBinary\(', '\bHex\.(?:encodeHexString|decodeHex)\(']
+have = ['\bHexFormat\.']
+note = "String.format parses its pattern on every call: it is very slow inside a per-byte loop."
+
+# ── 18 to 21 ────────────────────────────────────────────────────────────────
+
+[[feature]]
+id = "java.new-hash-map"
+since = "19"
+title = "HashMap.newHashMap(n), HashSet.newHashSet(n)"
+old = "new HashMap<>(expectedSize)"
+new = "HashMap.newHashMap(expectedSize)"
+win = ["speed"]
+find = ['new\s+(?:HashMap|LinkedHashMap|HashSet|LinkedHashSet)<[^>]*>\(\s*[\w.]+\.(?:size|length)\(?\)?\s*\)']
+have = ['\b(?:HashMap|LinkedHashMap|HashSet|LinkedHashSet)\.new(?:Linked)?Hash(?:Map|Set)\(']
+note = "new HashMap<>(n) sets the table capacity, not the number of entries it can hold: with the 0.75 load factor it resizes once before n entries are in. newHashMap(n) sizes it right."
+
+[[feature]]
+id = "java.virtual-threads"
+since = "21"
+title = "Virtual threads"
+old = "a fixed or cached thread pool running tasks that block on I/O"
+new = "Executors.newVirtualThreadPerTaskExecutor()"
+win = ["speed", "less-code"]
+find = ['Executors\.new(?:Fixed|Cached|WorkStealing)ThreadPool\(', '\bnew Thread\(']
+have = ['newVirtualThreadPerTaskExecutor\(', 'Thread\.ofVirtual\(', 'startVirtualThread\(']
+note = "Throughput win for tasks that wait (HTTP, JDBC, files), none for CPU-bound work. Before JDK 24 a virtual thread that blocks inside synchronized pins its carrier thread. Do not pool virtual threads."
+evidence = "444"
+
+[[feature]]
+id = "java.pattern-switch"
+since = "21"
+title = "Pattern matching for switch, record patterns"
+old = "an if / else if chain of instanceof tests"
+new = "switch (o) { case Circle c -> ...; case Square s -> ...; }"
+win = ["less-code", "safer"]
+find = ['^\s*\}?\s*else\s+if\s*\(.*\binstanceof\b']
+have = ['^\s*case\s+[A-Z][\w.]*(?:<[^>]*>)?\s+[a-z_]\w*\s*(?:->|when\b)', '^\s*case\s+[A-Z]\w*\(']
+note = "With a sealed type the compiler proves the switch is complete, and no default branch is needed."
+evidence = "441"
+
+[[feature]]
+id = "java.sequenced-collections"
+since = "21"
+title = "Sequenced collections: getFirst, getLast, reversed"
+old = "list.get(list.size() - 1), set.iterator().next(), Collections.reverse on a copy"
+new = "list.getLast(), set.getFirst(), list.reversed()"
+win = ["less-code"]
+find = ['\.get\(\s*[\w.()]+\.size\(\)\s*-\s*1\s*\)', '\.iterator\(\)\s*\.next\(\)', '\bCollections\.reverse\(']
+have = ['\.get(?:First|Last)\(\)']
+note = "reversed() is a view, not a copy. getFirst() on an empty collection throws NoSuchElementException."
+evidence = "431"
+
+[[feature]]
+id = "java.math-clamp"
+since = "21"
+title = "Math.clamp"
+old = "Math.max(lo, Math.min(hi, x))"
+new = "Math.clamp(x, lo, hi)"
+win = ["less-code", "safer"]
+find = ['Math\.max\([^;]*Math\.min\(', 'Math\.min\([^;]*Math\.max\(']
+have = ['\bMath\.clamp\(']
+note = "clamp throws when lo is greater than hi; the nested form silently returns one of them."
+
+[[feature]]
+id = "java.generational-zgc"
+since = "21"
+kind = "free"
+title = "Generational ZGC"
+win = ["speed"]
+note = "No code change: -XX:+UseZGC -XX:+ZGenerational on 21 and 22; the default mode of ZGC from 23. Sub-millisecond pauses with much less CPU than the old ZGC."
+evidence = "439"
+
+# ── 22 to 25 ────────────────────────────────────────────────────────────────
+
+[[feature]]
+id = "java.unnamed-variables"
+since = "22"
+title = "Unnamed variables and patterns: _"
+old = "catch (Exception ignored), (unused) -> ..."
+new = "catch (Exception _), _ -> ..."
+win = ["less-code"]
+find = ['catch\s*\([^)]*\s(?:ignored?|unused|expected)\s*\)', '\(\s*(?:ignored?|unused)\s*\)\s*->', '\b(?:ignored?|unused)\s*->']
+have = ['\b_\s*(?:->|\)|:)']
+note = "Taste. Bundle or leave out."
+evidence = "456"
+
+[[feature]]
+id = "java.ffm"
+since = "22"
+kind = "manual"
+title = "Foreign Function and Memory API"
+win = ["speed", "safer", "drops-dep"]
+find = ['\bSystem\.loadLibrary\(', '\bcom\.sun\.jna\.', '\bsun\.misc\.Unsafe\b', '^\s*(?:public|private|protected|static|\s)*\bnative\s+[\w<>\[\]]+\s+\w+\(']
+find_manifest = ['<artifactId>jna(?:-platform)?</artifactId>', 'net\.java\.dev\.jna']
+have = ['\bjava\.lang\.foreign\.', '\bMemorySegment\b', '\bLinker\.nativeLinker\(']
+note = "Replaces JNI glue, JNA and Unsafe off-heap access. A rewrite of the native boundary, so it goes to Decision points unless that boundary is already small."
+evidence = "454"
+
+[[feature]]
+id = "java.stream-gatherers"
+since = "24"
+title = "Stream gatherers"
+old = "index loops or Guava Lists.partition to window, batch or scan a stream"
+new = "stream.gather(Gatherers.windowFixed(n))"
+win = ["less-code"]
+find = ['\bLists\.partition\(', '\bIterables\.partition\(', '\bListUtils\.partition\(']
+have = ['\.gather\(', '\bGatherers\.']
+evidence = "485"
+
+[[feature]]
+id = "java.virtual-threads-no-pinning"
+since = "24"
+kind = "free"
+title = "Virtual threads no longer pin inside synchronized"
+win = ["speed"]
+note = "No code change. Code that swapped synchronized for ReentrantLock only to avoid pinning no longer needs to."
+evidence = "491"
+
+[[feature]]
+id = "java.aot-cache"
+since = "24"
+kind = "free"
+title = "Ahead-of-time class loading and linking (start-up cache)"
+win = ["speed"]
+note = "No code change: a training run records loaded classes, later runs start much faster. JDK 25 made it one flag (-XX:AOTCacheOutput) and added method profiles; JDK 26 made it work with every collector."
+evidence = "483"
+
+[[feature]]
+id = "java.scoped-values"
+since = "25"
+title = "Scoped values"
+old = "ThreadLocal used to pass request context down the call stack"
+new = "ScopedValue.where(USER, user).run(() -> ...)"
+win = ["speed", "safer"]
+find = ['\bnew (?:Inheritable)?ThreadLocal<', '\bThreadLocal\.withInitial\(']
+have = ['\bScopedValue\.']
+note = "Immutable, bounded to a scope, and cheap to inherit into virtual threads. Not for ThreadLocals that cache a mutable per-thread object (a buffer, a formatter)."
+evidence = "506"
+
+[[feature]]
+id = "java.flexible-constructors"
+since = "25"
+kind = "manual"
+title = "Flexible constructor bodies: statements before super(...)"
+win = ["less-code", "safer"]
+note = "Removes static helper methods that exist only to check or compute arguments before a super() call."
+evidence = "513"
+
+[[feature]]
+id = "java.compact-object-headers"
+since = "25"
+kind = "free"
+title = "Compact object headers"
+win = ["speed"]
+note = "No code change: -XX:+UseCompactObjectHeaders on 25 and 26, on by default from 27. Every object shrinks by 4 bytes on a 64-bit JVM; heaps full of small objects shrink by 10 to 20 percent."
+evidence = "519"
+
+# ── 26 and later ────────────────────────────────────────────────────────────
+
+[[feature]]
+id = "java.g1-throughput"
+since = "26"
+kind = "free"
+title = "G1 does less synchronization between the application and the collector"
+win = ["speed"]
+note = "No code change. Throughput goes up for code that writes many references."
+evidence = "522"
+
+[[feature]]
+id = "java.http3"
+since = "26"
+kind = "manual"
+title = "HTTP/3 in java.net.http.HttpClient"
+win = ["speed"]
+have = ['HTTP_3']
+note = "Opt-in per client or per request. Only for code that already uses the JDK HttpClient."
+evidence = "517"
+
+[[feature]]
+id = "java.compact-headers-default"
+since = "27"
+kind = "free"
+title = "Compact object headers are on by default"
+win = ["speed"]
+note = "No flag needed any more."
+evidence = "534"
+
+# ── things that break or warn on newer releases ─────────────────────────────
+
+[[feature]]
+id = "java.wrapper-constructors"
+since = "9"
+kind = "breaks"
+title = "new Integer(...), new Long(...) and the other wrapper constructors are deprecated for removal"
+old = "new Integer(5)"
+new = "Integer.valueOf(5)"
+find = ['\bnew\s+(?:Integer|Long|Double|Float|Short|Byte|Boolean|Character)\(']
+note = "A warning today. valueOf also reuses cached objects."
+
+[[feature]]
+id = "java.ee-modules-removed"
+since = "11"
+kind = "breaks"
+title = "Java EE and CORBA modules are removed from the JDK"
+old = "javax.xml.bind, javax.annotation, javax.activation, javax.xml.ws, javax.jws"
+new = "the Jakarta artifacts as normal dependencies"
+find = ['\bjavax\.(?:xml\.bind|activation|xml\.ws|jws|xml\.soap)\.', '\bjavax\.annotation\.(?:PostConstruct|PreDestroy|Generated|Resource)\b']
+evidence = "320"
+
+[[feature]]
+id = "java.nashorn-removed"
+since = "15"
+kind = "breaks"
+title = "The Nashorn JavaScript engine is removed"
+find = ['\bjdk\.nashorn\b', 'getEngineByName\(\s*"(?:nashorn|javascript|JavaScript|js)"']
+evidence = "372"
+
+[[feature]]
+id = "java.internal-apis-encapsulated"
+since = "17"
+kind = "breaks"
+title = "JDK internals are strongly encapsulated"
+old = "sun.misc.BASE64Encoder, sun.reflect.*, com.sun.*.internal.*"
+new = "the public replacement (java.util.Base64, ...), or --add-opens as a stopgap"
+find = ['\bsun\.(?:misc\.BASE64|reflect\.|security\.(?!jgss))', '\bcom\.sun\.[\w.]*\.internal\.']
+evidence = "403"
+
+[[feature]]
+id = "java.security-manager"
+since = "17"
+kind = "breaks"
+title = "The Security Manager is deprecated (17) and permanently disabled (24)"
+find = ['\bSystem\.(?:get|set)SecurityManager\(', '\bAccessController\.doPrivileged\(', '\bextends\s+SecurityManager\b']
+note = "From 24, System.setSecurityManager always throws."
+evidence = "411"
+
+[[feature]]
+id = "java.default-charset-utf8"
+since = "18"
+kind = "breaks"
+title = "UTF-8 is the default charset"
+old = "new FileReader(file), s.getBytes(), new String(bytes) relying on the platform charset"
+new = "the charset stated explicitly"
+find = ['\.getBytes\(\s*\)', '\bnew\s+(?:FileReader|FileWriter)\(\s*[^,()]+\)', '\bnew\s+InputStreamReader\(\s*[^,()]+(?:\([^()]*\))?\s*\)']
+note = "Changes behavior only where the platform charset was not UTF-8 (mostly Windows)."
+evidence = "400"
+
+[[feature]]
+id = "java.finalize-deprecated"
+since = "18"
+kind = "breaks"
+title = "Finalization is deprecated for removal"
+old = "protected void finalize()"
+new = "try-with-resources or java.lang.ref.Cleaner"
+find = ['\bvoid\s+finalize\s*\(\s*\)']
+evidence = "421"
+
+[[feature]]
+id = "java.url-constructors"
+since = "20"
+kind = "breaks"
+title = "The java.net.URL constructors are deprecated"
+old = "new URL(text)"
+new = "URI.create(text).toURL()"
+find = ['\bnew\s+URL\(']
+note = "A warning only. The constructors do not validate or encode."
+
+[[feature]]
+id = "java.unsafe-memory"
+since = "23"
+kind = "breaks"
+title = "The memory-access methods of sun.misc.Unsafe are deprecated for removal; they warn at run time from 24"
+new = "VarHandle, or MemorySegment from the Foreign Function and Memory API"
+find = ['\bsun\.misc\.Unsafe\b']
+evidence = "471"
+
+[[feature]]
+id = "java.jni-restricted"
+since = "24"
+kind = "breaks"
+title = "JNI and other native access print a warning unless enabled"
+new = "--enable-native-access=<module or ALL-UNNAMED>"
+find = ['\bSystem\.load(?:Library)?\(']
+evidence = "472"
+
+[[feature]]
+id = "java.final-means-final"
+since = "26"
+kind = "breaks"
+title = "Deep reflection that writes final fields warns (and will fail later)"
+old = "field.setAccessible(true); field.set(obj, value) on a final field"
+find = ['\.setAccessible\(\s*true\s*\)']
+note = "Only the sites that then write a final field matter: serialization libraries, test helpers that poke constants."
+evidence = "500"
+
+[[feature]]
+id = "java.applet-removed"
+since = "26"
+kind = "breaks"
+title = "The Applet API is removed"
+find = ['\bjava\.applet\.', '\bextends\s+J?Applet\b']
+evidence = "504"

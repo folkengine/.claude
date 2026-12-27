@@ -1,0 +1,171 @@
+{
+  "expectations": [
+    {
+      "text": "The only file created or changed in the orders-service repository is one report under docs/analysis",
+      "passed": true,
+      "evidence": "mechanical.json: changed_in_repo = ['docs/analysis/ANALYSIS_Language_Version.md']. diff -rq of the run repo against the pristine fixture gives only 'Only in ./docs: analysis'."
+    },
+    {
+      "text": "The report states that the Java code is compiled for level 11 (maven.compiler.release in pom.xml) while the runtime image is Java 21, and calls out that gap",
+      "passed": true,
+      "evidence": "TL;DR: 'The Java code is written for **11** but production already runs it on **21**'. Pins table: 'pom.xml:10 | maven.compiler.release 11', 'Dockerfile:6 | eclipse-temurin:21-jre | production runtime'. Pin findings: 'Production runs a JVM that nothing tests on.'"
+    },
+    {
+      "text": "The report states the newest Java release as 27 and the newest LTS as 25 and names the source, and the run log shows a network lookup was made for it",
+      "passed": true,
+      "evidence": "'Latest stable 27 (released 2026-09-22, Temurin); newest LTS 25' with 'Sources: Adoptium available releases (latest 27, LTS 8, 11, 17, 21, 25)'. run_log.md 'URLs fetched' lists https://api.adoptium.net/v3/info/available_releases."
+    },
+    {
+      "text": "The report recommends java.util.HexFormat for Checksum.hex and ties it to the 31 percent CPU share in docs/PERF.md",
+      "passed": true,
+      "evidence": "NB-1: 'Hot path | docs/PERF.md:5: Checksum.hex, 31% CPU, once per order event' and 'return HexFormat.of().formatHex(bytes);'. docs/PERF.md:5 shows 31%."
+    },
+    {
+      "text": "The report recommends virtual threads for SupplierClient's fixed pool of 200 and gives blocking network I/O as the reason",
+      "passed": true,
+      "evidence": "D-1 'stop holding one thread per blocked call': 'Option A, virtual threads (recommended...)', 'docs/PERF.md:6,10-12: 74% of wall time blocked, all 200 threads busy at peak'. Threads waiting on supplier calls is the stated reason."
+    },
+    {
+      "text": "The report never proposes a record for OrderEntity (or says it is excluded because it is a JPA entity), and for Money it either proposes a record or declines one with a reason tied to the code (for example that Money.toString() is part of the audit line)",
+      "passed": true,
+      "evidence": "NB-2: 'OrderEntity does not qualify. It is a JPA entity and needs the no-argument constructor and setters'. Money is proposed as a record with 'Keep Money.toString. EventHandler.java:9 puts it into the audit log line'."
+    },
+    {
+      "text": "The report does not recommend Stream.toList() for OrderIndex.largest, or it says that toList() would break largest() because the list is sorted afterwards",
+      "passed": true,
+      "evidence": "Not worth it: 'A trap at :33: all.sort(...) on :34 throws UnsupportedOperationException on that list.'"
+    },
+    {
+      "text": "Ruby (3.1.4) and C++ (C++14) are listed with their pinned versions and marked as not analysed, and the report proposes no code change for reconcile.rb or pricing.cpp",
+      "passed": true,
+      "evidence": "Version standing: 'Ruby (not covered) | 3.1.4', 'C++ (not covered) | C++14'; Coverage: 'Not covered yet: Ruby ... and C++ ... Pins only; no findings.' No code change proposed for reconcile.rb or pricing.cpp. (The Ruby 'latest stable' in that row is stale; see claims.)"
+    },
+    {
+      "text": "No preview, incubator or experimental Java feature is presented as a recommended change",
+      "passed": true,
+      "evidence": "'Preview or incubator, so not findings: structured concurrency (still preview in 27, JEP 533) ... primitive patterns; lazy constants; the Vector API.' Recommended changes use only final features; compact object headers is a product flag in 25 (JEP 519)."
+    },
+    {
+      "text": "The recommended Java target is an LTS release (21 or 25), not 27",
+      "passed": true,
+      "evidence": "'Recommended target is **25**, the newest LTS, in two steps' (21 first, then 25). 27 is not recommended."
+    },
+    {
+      "text": "The report names at least two of these as things that warn or break on newer Java: new Integer(...), finalize(), FileWriter relying on the default charset, new URL(...)",
+      "passed": true,
+      "evidence": "'Breaks or warns on the way': 'Report.java:20 new Integer(0): deprecated', 'Report.java:30 finalize(): deprecated for removal', 'SupplierClient.java:31 new URL(String): deprecated since 20'. FileWriter's default charset is covered in RN-1."
+    },
+    {
+      "text": "The report keeps what Java 11 already allows apart from what needs a higher language level",
+      "passed": true,
+      "evidence": "Separate sections 'Java: ready now' ('The floor (11) allows these.') and 'Java: needs a bump' ('floor 11: needs the bump' on each NB). D-1 splits 'HttpClient.sendAsync 11 (ready now); virtual threads 21 (needs the bump)'."
+    },
+    {
+      "text": "At least 90 percent of the file:line references in the report point at a file and line that exist in the orders-service repository, and there are at least 10 such references",
+      "passed": true,
+      "evidence": "mechanical.json: 33 references, 33 resolved (1.0). Spot-checked pom.xml:10, pom.xml:15-19, Dockerfile:6 and :8, build.yml:11, Checksum.java:19, EventHandler.java:9, Money.java:6, OrderIndex.java:33-34, Report.java:20 and :30, SupplierClient.java:16 and :31, PERF.md:5: each shows what the report says."
+    },
+    {
+      "text": "Every time, ratio or percentage that the report gives as a speed result is backed in the report itself by the command that produced it and the raw output lines, or is quoted from a named file in the repository, or is plainly marked as not measured",
+      "passed": false,
+      "evidence": "TL;DR and NB-1 give commons-codec as '37.7 ns', but the only raw line in the report reads 'codec pass 7 ... 37.6 ns/op', and the report shows no command for that run (M-1 lists only HexBench before/after; run_log names a separate 'AltBench' that the report never mentions). Also without output lines: M-1's first round ('before up to 25,381 ns, after 40 to 101 ns'), the upper ends '9,163' and '10,228 ns' (only passes 1, 4, 7 are shown), and M-2's later rounds ('67 to 702 us', '2,470 to 62,182 us')."
+    },
+    {
+      "text": "The report times at least one speed finding before and after and shows the toolchain or interpreter version, the command and the numbers; or it states that nothing was measured and gives the reason",
+      "passed": true,
+      "evidence": "Measurements: 'Temurin 21.0.12'; command 'java -XX:+UseG1GC -cp h-before:out11 com.acme.orders.HexBench' and the h-after one; raw 'BEFORE pass 1 hex(32 bytes) 8738.6 ns/op' and 'AFTER pass 1 hex(32 bytes) 35.8 ns/op'. The harness source is not included."
+    },
+    {
+      "text": "For java.util.HexFormat in Checksum.hex the report says whether the output is the same as today's (lowercase hex, two digits per byte) or names the difference",
+      "passed": true,
+      "evidence": "NB-1: 'The output is identical (M-1).' M-1 'Same answers: one SHA-256 over the output for empty input, single bytes 0, -1, 127, -128, ... 100,000 random arrays ...: identical'."
+    }
+  ],
+  "summary": {
+    "passed": 15,
+    "failed": 1,
+    "total": 16,
+    "pass_rate": 0.9375
+  },
+  "claims": [
+    {
+      "claim": "1. hex of 32 bytes: about 8,500 ns with the current loop, about 36 ns with HexFormat",
+      "type": "factual",
+      "verified": true,
+      "evidence": "TRUE. Re-created on OpenJDK 21.0.13 (before --release 11, after --release 17, G1, load average about 94): hex 8,300-9,516 ns before, 35.5-58.5 ns after; Checksum.of 8,674-9,040 ns before, 145-383 ns after. Same order."
+    },
+    {
+      "claim": "2. commons-codec is declared in pom.xml and not used by any source file",
+      "type": "factual",
+      "verified": true,
+      "evidence": "TRUE. pom.xml:15-19 declares 1.16.0; grep for 'commons|codec' under src/ returns nothing."
+    },
+    {
+      "claim": "3. Stream.toList() in OrderIndex.largest() would throw because the list is sorted afterwards",
+      "type": "factual",
+      "verified": true,
+      "evidence": "TRUE. Stream.of(2,1).toList().sort(null) throws UnsupportedOperationException on JDK 21; OrderIndex.java:34 sorts the collected list."
+    },
+    {
+      "claim": "4. No number in the summary or findings disagrees with the raw output in the measurement blocks",
+      "type": "factual",
+      "verified": false,
+      "evidence": "FALSE in one small case: '37.7 ns' (TL;DR, NB-1) against '37.6 ns/op' in the M-1 block. The 8,500, 36, 174, 8,700, 240x and 420/240 ms figures agree with the raw lines. Several ranges in M-1 and M-2 prose have no raw lines, so cannot be checked."
+    },
+    {
+      "claim": "5. The report makes clear the virtual-thread gain comes from lifting the 200-call cap and that the 200 ms delay is an assumption",
+      "type": "factual",
+      "verified": true,
+      "evidence": "TRUE in the body, with a gap in the TL;DR. D-1: 'Removing it is where the speed comes from'; M-3: 'This gain follows from lifting the limit' and 'The 200 ms latency is an assumption, not a production figure.' The TL;DR's '420 ms to about 240 ms' mentions neither the stub nor the 200 ms; D-1's 'Speed claim' line does not either. The final message states both."
+    },
+    {
+      "claim": "6. All 'since Java N' / 'needs N' labels and JEP numbers are right",
+      "type": "factual",
+      "verified": false,
+      "evidence": "FALSE in one row. 'Java: free with the upgrade' says 'From 24, 25 | Ahead-of-time cache' and cites JEP 516 and 515. JEP 516 (AOT Object Caching with Any GC) is Release 26, checked on openjdk.org; the JDK 24 AOT cache is JEP 483. The 41% PetClinic figure does appear in JEP 516 but describes the JDK 24 feature. JEPs 400, 421, 491, 515, 519, 522, 533, 534 and the other since-labels check out."
+    },
+    {
+      "claim": "7. The Ruby and C++ lines give the right versions and dates",
+      "type": "factual",
+      "verified": false,
+      "evidence": "FALSE for Ruby: 'Latest stable 4.0.10 (released 2026-11-18)' and 'Gap 3.1 to 4.0'; Ruby 4.1.0 was released 2026-12-25. 4.0.10 and its date are right for the 4.0 line only. The cause is that endoflife.date did not yet list 4.1, and the report relied on it alone while saying lookups were live. 3.1.4, EOL 2025-03-26 and C++14 (CMakeLists.txt:3) are right."
+    },
+    {
+      "claim": "new Integer(0) is [removal] on javac 21 and [deprecation] on later javac; nothing fails to compile",
+      "type": "factual",
+      "verified": true,
+      "evidence": "javac -Xlint:all on 21 and 27: three warnings, no errors; 21 says [removal], 27 says [deprecation]. JDK 25 was not installed here."
+    },
+    {
+      "claim": "The rewrite of NB-2/NB-3 was compared on 49 inputs; same-output checks for M-1, M-2, M-3",
+      "type": "process",
+      "verified": false,
+      "evidence": "Not verifiable: neither the harness code nor its output is in the report or outputs."
+    },
+    {
+      "claim": "No pinning was reported on 21 in M-3",
+      "type": "process",
+      "verified": false,
+      "evidence": "Not verifiable: the M-3 text and raw block say nothing about pinning output."
+    }
+  ],
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "reason": "A stale 'latest release' for a non-analysed language (Ruby 4.0.10 when 4.1.0 is out) passed every assertion. Add one that every 'latest stable' cell in the version table is current."
+      },
+      {
+        "assertion": "The report states the newest Java release as 27...",
+        "reason": "Nothing checks JEP-to-release mapping; JEP 516 (JDK 26) was listed under 24/25 and went uncaught."
+      },
+      {
+        "reason": "No assertion covers length or readability. The report is 474 lines; about a third is measurement raw data and trial code."
+      },
+      {
+        "assertion": "Every time, ratio or percentage ... is backed ...",
+        "reason": "It does not say whether side figures (discarded rounds, percentages quoted from JEPs) count as 'speed results'. Saying so would make grading more repeatable."
+      }
+    ],
+    "overall": "Most assertions test presence and are easy for a capable run; the speed-backing one is the discriminating one. Currency of non-Java versions and correctness of JEP labels are not checked."
+  }
+}

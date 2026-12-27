@@ -1,0 +1,15 @@
+schema_version: "1.1"
+name: java-polyglot-monolith
+expected_outcome: |
+  A report under docs/analysis for orders-service: Java compiled with --release 11 but run on a Java 21 image, plus
+  one Ruby script and one small C++ kernel. It gives Java's language level (11), the runtime (21), the newest release
+  and the newest LTS from a live lookup, and names the gap between language level and runtime. Findings are split into
+  what 11 already allows and what needs a higher level, with file:line sites: HexFormat for Checksum.hex (31 percent
+  of CPU per docs/PERF.md), virtual threads for SupplierClient's blocked pool of 200, pattern matching and switch for
+  EventHandler, a record for Money, HashMap.newHashMap in OrderIndex. It shows restraint: OrderEntity is a JPA entity
+  and not a record candidate; OrderIndex.largest sorts its list, so Stream.toList() would break it, while customers()
+  is safe. Preview features are not presented as findings. It names what warns or breaks (new Integer, finalize,
+  FileWriter default charset). Ruby and C++ are reported with their pinned versions as not analysed, with no invented
+  findings. It recommends an LTS as the target. Nothing changes except the report file.
+context:
+  scaffold_script: place-files.sh

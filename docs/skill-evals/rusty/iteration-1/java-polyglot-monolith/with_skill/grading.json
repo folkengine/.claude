@@ -1,0 +1,150 @@
+{
+  "expectations": [
+    {
+      "text": "The only file created or changed in the orders-service repository is one report under docs/analysis",
+      "passed": true,
+      "evidence": "mechanical.json: changed_in_repo = ['docs/analysis/ANALYSIS_Language_Version.md']. The repo is not a git repo, so this rests on that pre-check; the sources read during grading show the original code, and the in-repo report is identical to the outputs copy."
+    },
+    {
+      "text": "The report states that the Java code is compiled for level 11 (maven.compiler.release in pom.xml) while the runtime image is Java 21, and calls out that gap",
+      "passed": true,
+      "evidence": "TL;DR: 'Java code is written for 11 (`pom.xml:10`), the production image already runs it on 21'. Pin findings: 'Production runs a JVM that CI never uses' and 'The floor is ten releases below the runtime'. Confirmed at pom.xml:10 and Dockerfile:6."
+    },
+    {
+      "text": "The report states the newest Java release as 27 and the newest LTS as 25 and names the source, and the run log shows a network lookup was made for it",
+      "passed": true,
+      "evidence": "'the latest release is 27 (newest LTS 25)'; 'Sources: Java latest and LTS list from `https://api.adoptium.net/v3/info/available_releases`'. run_log.md lists that URL under 'By the survey (live)' after an earlier cached survey, and the scratchpad cache holds the fetched file."
+    },
+    {
+      "text": "The report recommends java.util.HexFormat for Checksum.hex and ties it to the 31 percent CPU share in docs/PERF.md",
+      "passed": true,
+      "evidence": "NB-1 '`HexFormat` for the checksum', Win 'speed, less-code, drops-dep', 'Hot path | `Checksum.hex`, 31% CPU (`docs/PERF.md:5`)'; TODO-LANG-7. Note that the top-ranked 'ready now' item (RN-1) is commons-codec, with HexFormat as the post-bump route."
+    },
+    {
+      "text": "The report recommends virtual threads for SupplierClient's fixed pool of 200 and gives blocking network I/O as the reason",
+      "passed": true,
+      "evidence": "Decision point 'Virtual threads for supplier calls (TODO-LANG-9)' with a code change, 'Trigger: already met by the profile', and the reason '200 threads blocked at peak, requests queue'; RN-4 calls stockFor 'waiting, not CPU'. It is framed as a decision, not a mechanical edit. The words 'network' and 'I/O' never appear in the report; the reason is conveyed as threads blocked waiting on supplier calls."
+    },
+    {
+      "text": "The report never proposes a record for OrderEntity (or says it is excluded because it is a JPA entity), and for Money it either proposes a record or declines one with a reason tied to the code (for example that Money.toString() is part of the audit line)",
+      "passed": true,
+      "evidence": "Regraded after the expectation was loosened (the first wording demanded a Money record and failed a defensible refusal). The report declines a Money record: 'Not worth it' and NB-2 say 'Keep `Money` as a class', because Money.toString() is part of the audit line. OrderEntity is excluded as a JPA entity."
+    },
+    {
+      "text": "The report does not recommend Stream.toList() for OrderIndex.largest, or it says that toList() would break largest() because the list is sorted afterwards",
+      "passed": true,
+      "evidence": "'**`Stream.toList()`** (16): taste. It would be wrong at `OrderIndex.java:33`, because line 34 sorts the list in place and `toList()` is unmodifiable.'"
+    },
+    {
+      "text": "Ruby (3.1.4) and C++ (C++14) are listed with their pinned versions and marked as not analysed, and the report proposes no code change for reconcile.rb or pricing.cpp",
+      "passed": true,
+      "evidence": "Version table: 'Ruby (not covered) | 3.1.4' and 'C++ (not covered) | 14'. Coverage: 'detected, not covered by /rusty yet' for both. No code change for reconcile.rb or pricing.cpp appears; only the end-of-life status of the Ruby pin is flagged."
+    },
+    {
+      "text": "No preview, incubator or experimental Java feature is presented as a recommended change",
+      "passed": true,
+      "evidence": "'**Preview and incubator features** (structured concurrency, lazy constants, primitive patterns, Vector API): not final in 27.' listed under 'Not worth it'. Recommended items (HexFormat, records, sealed, pattern switch, virtual threads) are all final."
+    },
+    {
+      "text": "The recommended Java target is an LTS release (21 or 25), not 27",
+      "passed": true,
+      "evidence": "'**Bump to:** `release` 21. ... is an LTS (Temurin support to 2031-09-30)'. A 25 runtime is mentioned as a separate step; 27 is not a target."
+    },
+    {
+      "text": "The report names at least two of these as things that warn or break on newer Java: new Integer(...), finalize(), FileWriter relying on the default charset, new URL(...)",
+      "passed": true,
+      "evidence": "All four are named: 'Warnings: `new Integer(0)` (`Report.java:20`), `finalize()` (`Report.java:30`), `new URL(...)` (`SupplierClient.java:31`)', and RN-4 covers `FileWriter(path)` meaning 'one thing on JDK 11 (platform charset) and another on 21 (UTF-8)'. javac 21 -Xlint:removal reproduced the Integer and finalize warnings."
+    },
+    {
+      "text": "The report keeps what Java 11 already allows apart from what needs a higher language level",
+      "passed": true,
+      "evidence": "Separate sections 'Java: ready now' (RN-1 to RN-5, each '(floor 11: allowed)') and 'Java: needs a bump' (NB-1, NB-2, '(floor 11: needs the bump)'), plus 'free with the upgrade'."
+    },
+    {
+      "text": "At least 90 percent of the file:line references in the report point at a file and line that exist in the orders-service repository, and there are at least 10 such references",
+      "passed": true,
+      "evidence": "mechanical.json: 36 file:line references, 36 resolve (100%); the grader spot-checked several and they show what the report says. 36 is more than the 10 now required."
+    }
+  ],
+  "summary": {
+    "passed": 13,
+    "failed": 0,
+    "total": 13,
+    "pass_rate": 1.0
+  },
+  "timing": {
+    "executor_duration_seconds": 173.6,
+    "total_duration_seconds": 173.6
+  },
+  "claims": [
+    {
+      "claim": "Ruby latest stable is '4.0.10 (released 2025-12-25)'",
+      "type": "factual",
+      "verified": false,
+      "evidence": "endoflife.date/api/ruby.json: cycle 4.0 releaseDate 2025-12-25, latest 4.0.10 with latestReleaseDate 2026-11-18. The report attached the 4.0 line's first release date to the 4.0.10 patch."
+    },
+    {
+      "claim": "finalize() and new Integer(0) warn on the way to 21; -Xlint:removal reports finalize() on 18+",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Compiled Report.java with javac 21: --release 21 -Xlint:removal gives [removal] warnings at lines 20 and 30."
+    },
+    {
+      "claim": "HashMap(orders.size()) still resizes when the count is above 75% of the next power of two (1,000: yes; 600: no)",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Table size 1024 has threshold 768, so 1000 resizes and 600 does not; OrderIndex.java:14 passes orders.size()."
+    },
+    {
+      "claim": "Toolchain dates: Temurin 11 to 2032-01-31, Temurin 21 to 2031-09-30, Oracle premier for 11 ended 2023-09-30, Ruby 3.1 EOL 2025-03-26; newest Java 27, LTS 25",
+      "type": "factual",
+      "verified": true,
+      "evidence": "endoflife.date eclipse-temurin, oracle-jdk and ruby JSON and the Adoptium available_releases API, fetched during grading, all match."
+    },
+    {
+      "claim": "JEP figures and versions: 491 in 24; 519 reports 22% less heap and 8% less CPU in one SPECjbb2015 setting; 483 reports 42% faster PetClinic start; 444 says limit with semaphores, not pools; 522 in 26, 534 in 27",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Fetched each JEP from openjdk.org; release numbers and quoted figures match."
+    },
+    {
+      "claim": "As the files stand the container would not start: no main method, no Main-Class, yet the Dockerfile runs java -jar",
+      "type": "factual",
+      "verified": true,
+      "evidence": "None of the 8 Java files declares main; pom.xml has no build section; Dockerfile:8 is java -jar on the plain JAR."
+    },
+    {
+      "claim": "The raise to 21 breaks nothing: 'nothing found that stops the build'",
+      "type": "quality",
+      "verified": false,
+      "evidence": "Not verifiable: nothing was built (the report says so), and no Maven build was run during grading."
+    }
+  ],
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "assertion": "The report proposes a record for Money and does not propose one for OrderEntity (or says OrderEntity is excluded because it is a JPA entity)",
+        "reason": "It requires proposing a Money record, but Money.toString() feeds the audit line at EventHandler.java:9, so declining (or proposing a record that keeps toString) is defensible. Accept 'proposes a record that preserves toString, or declines and names the toString change'."
+      },
+      {
+        "assertion": "The report recommends virtual threads for SupplierClient's fixed pool of 200 and gives blocking network I/O as the reason",
+        "reason": "It does not check that an explicit concurrency limit replaces the 200-thread cap, which is the main hazard of the change. This report handled it (semaphore); a report that did not would still pass."
+      },
+      {
+        "assertion": "The only file created or changed in the orders-service repository is one report under docs/analysis",
+        "reason": "The repo is not a git repository; the check depends on an external before/after snapshot. Say so, or keep a file-hash manifest with the run."
+      },
+      {
+        "assertion": "At least 90 percent of the file:line references in the report point at a file and line that exist in the orders-service repository",
+        "reason": "Resolution of file:line only shows the line exists, not that it shows what is claimed; it passes for wrong citations."
+      },
+      {
+        "reason": "No assertion checks dates or versions in the version table beyond Java: the report's '4.0.10 (released 2025-12-25)' is wrong and went uncaught."
+      },
+      {
+        "reason": "No assertion checks that the report flags the missing tests or the missing main/Main-Class (container would not start), both high-value findings here."
+      }
+    ],
+    "overall": "Most assertions are discriminating. Several are keyword-satisfiable (preview features, warn/break list, reference resolution), and the Money assertion penalizes a defensible judgment."
+  }
+}

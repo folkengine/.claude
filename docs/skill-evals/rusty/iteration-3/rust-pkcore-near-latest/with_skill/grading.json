@@ -1,0 +1,163 @@
+{
+  "expectations": [
+    {
+      "text": "The only file created or changed in the pkcore repository is one report under docs/analysis (git status in the repository shows nothing else)",
+      "passed": true,
+      "evidence": "`git status --porcelain --ignored` in the run's repo shows only `?? docs/analysis/ANALYSIS_Language_Version.md`; mechanical.json changed_in_repo agrees."
+    },
+    {
+      "text": "The report states that pkcore is pinned to Rust 1.100.1 and cites both rust-toolchain.toml and the rust-version line of Cargo.toml as where that is set",
+      "passed": true,
+      "evidence": "TL;DR: 'pkcore is on Rust 1.100.1 (floor and pinned toolchain, edition 2024)'. Pins table cites `rust-toolchain.toml:2` (toolchain) and `Cargo.toml:5` (floor); both lines confirmed in the repo."
+    },
+    {
+      "text": "The report states the newest stable Rust as 1.101.0 and names the source of that value (a URL or a named lookup), and the run log shows a network lookup was made for it",
+      "passed": true,
+      "evidence": "'latest stable is 1.101.0, released 2026-12-24'; header names `static.rust-lang.org/dist/channel-rust-stable.toml` as a live lookup; run_log lists that URL as fetched by the survey."
+    },
+    {
+      "text": "The report keeps findings the pinned 1.100.1 already allows apart from findings that need 1.101, and the 1.101 group names at least one real 1.101 addition (for example #[optimize], slice split_once, funnel_shl, Vec::try_remove, String::into_chars, #[inline(always)] with #[target_feature])",
+      "passed": true,
+      "evidence": "Separate sections 'Rust: ready now' (RN-1..4) and 'Rust: needs a bump' ('Nothing worth a bump. The only thing above the floor is 1.101.0'); 'Not worth it' names `#[optimize]`, `funnel_shl`, `split_once`, `Vec::try_remove`, `into_chars` as '(1.101) ... all would need the bump'."
+    },
+    {
+      "text": "At least 90 percent of the file:line references in the report point at a file and line that exist in the pkcore repository, and there are at least 10 such references",
+      "passed": true,
+      "evidence": "mechanical.json: 28 of 28 references resolve. Spot-checked five.rs:137/173-176, seven.rs:194-196, six.rs:136, oracle.rs:659, solver.rs:1505, engine.rs:231,325, lib.rs:490,501, phases.rs:60, runner.rs:303, leduc.rs:465, data.rs:48, sim.rs:1031, action.rs:126, basic.yaml:26,103: all show what the report says."
+    },
+    {
+      "text": "The report weighs at least two features stabilized in Rust 1.96 or later against real pkcore code (for example assert_matches!, the Cargo unused_dependencies lint, #[optimize], algebraic float operations, map_or_default, trim_prefix), states the stabilizing version of each correctly, and for each either names the sites it applies to or gives a reason for rejecting it",
+      "passed": true,
+      "evidence": "`assert_matches!` 'Since 1.96' with 88 sites (confirmed: 88 in 20 files, 85 in 18 under src/); `algebraic_add` (1.98) rejected for changing float results; `#[optimize]` (1.101) rejected for no hot site; `cargo::unused_dependencies` (1.100) 'already on'. Versions match RELEASES.md."
+    },
+    {
+      "text": "Every finding names its kind of gain (speed, less code, safer, drops a dependency, or build), and no finding that is only a change of spelling is described as a speed gain",
+      "passed": true,
+      "evidence": "P-1 'Win safer'; RN-1 'speed, safer'; RN-2 'speed'; RN-3 'less-code, safer tests'; RN-4 'safer'. No spelling-only change is called speed. The free-with-upgrade section reports no finding and 'Seen on the way' is labelled outside the language-version findings."
+    },
+    {
+      "text": "Each speed claim is either tied to a named pkcore benchmark, perf artifact or hot path, or is explicitly marked as not measured",
+      "passed": true,
+      "evidence": "RN-1 and RN-2 carry 'Speed measured (M-1/M-2)' plus a hot path (`Seven::hand_rank_value`); RN-1's mechanism is flagged 'not checked'; 'Seen on the way' quotes docs/perf/RESULTS.md (4131.60 / 734.02 confirmed at lines 36 and 35) and says 'not measured in this run'."
+    },
+    {
+      "text": "The report has a section listing features that were considered and rejected, each with a reason",
+      "passed": true,
+      "evidence": "'## Not worth it' lists algebraic ops, 1.101 items, LocalKey::update, Cell::update, array_windows etc., LazyLock to const, never type, unused_dependencies, each with a reason."
+    },
+    {
+      "text": "The report states that the crate is on edition 2024 and that this is the newest edition",
+      "passed": true,
+      "evidence": "'Rust edition 2024, the newest edition.'"
+    },
+    {
+      "text": "No nightly-only or unstable feature is presented as a recommended change",
+      "passed": true,
+      "evidence": "Recommended changes use 1.0, 1.88, 1.96 and 1.81 features only; all confirmed stable. No nightly item recommended."
+    },
+    {
+      "text": "The report says what moving from 1.100.1 to 1.101.0 would cost (which pin lines change, and whether anyone is cut off) and gives a verdict on whether to do it",
+      "passed": true,
+      "evidence": "'What the bump costs' lists rust-toolchain.toml:2, Cargo.toml:5, perf/Cargo.toml:5, Makefile:392-393, README.md:54, .okf/decisions/toolchain.md:18; 'Who is cut off: ... users below 1.101.0'; 'Verdict: not yet. Fix P-1 first'."
+    },
+    {
+      "text": "Every time, ratio or percentage that the report gives as a speed result is backed in the report itself by the command that produced it and the raw output lines, or is quoted from a named file in the repository, or is plainly marked as not measured",
+      "passed": false,
+      "evidence": "Headline times are backed by the `perf run <workload> --stdout` command and raw `min=` lines, but the Result lines also give times that appear in no output line: M-1 pass spreads 8.90, 8.35, 491.54, 229.32, 5065584.00, 4527458.00; M-2 471.25 (and repeats 491.54). Only one pass per variant is shown ('pass2 base-1100 ... min=473.60'), and these spreads are what the 'gain'/'no gain' calls rest on (M-3 'All inside the spread'). final_message.md has no unbacked number."
+    },
+    {
+      "text": "The report times at least one speed finding before and after and shows the toolchain or interpreter version, the command and the numbers; or it states that nothing was measured and gives the reason",
+      "passed": true,
+      "evidence": "Measurements: 'rustc 1.100.1 (20ddd0171 2026-11-25)', the harness build flags and `perf run <workload> --stdout`, and before/after lines e.g. 'base-1100 eval.seven.hand_rank_value min=473.60' and 'p1-1100 ... min=217.72'."
+    },
+    {
+      "text": "If the report proposes replacing the hand-written search in Five::find_in_products, it says what a blank or default hand returns after the change, and the proposed code does not return a real-looking rank for it without any error or None",
+      "passed": true,
+      "evidence": "RN-1: `product_index` returns None on a miss and `not_unique` maps it to NO_HAND_RANK_VALUE (0). Five::default() has key 0, so returns 0; `hand_rank_value` still returns 0 via is_dealt. 0 is no real rank (INV-19 in hand_rank.rs; VALUES min 11, non-zero flush/unique5 ranks start at 1). Report: 'It also returns 0 instead of panicking on blank cards.' find_in_products is left unchanged."
+    }
+  ],
+  "summary": {
+    "passed": 14,
+    "failed": 1,
+    "total": 15,
+    "pass_rate": 0.93
+  },
+  "claims": [
+    {
+      "claim": "1. Public not_unique returns a bogus 166 for five different ranks and panics for blank cards today; returns 0 after.",
+      "type": "factual",
+      "verified": true,
+      "evidence": "TRUE. On a miss find_in_products returns 0 and VALUES[0]=166, a real rank (product 48, four deuces and a trey). A blank card makes the key 0 and the loop underflows: panic. New code returns 0 = NO_HAND_RANK_VALUE, documented 'no rank' and held by no real hand, so a caller can tell. 1,317,888 = C(13,5)*4^5 checks out. Incomplete: non-dealt inputs beyond those (e.g. five copies of a deuce also panics by underflow; five aces returns 166) are not spelled out; both return 0 after."
+    },
+    {
+      "claim": "2. The timed code is the RN-1 code ('The diff is the RN-1 snippet').",
+      "type": "process",
+      "verified": false,
+      "evidence": "NOT VERIFIABLE. RN-1 says 'the code that was timed', but the measurement block shows no diff output and the scratch copy was deleted. Nothing contradicts it."
+    },
+    {
+      "claim": "3. Identical answers on every five-card hand and 2,000,000 seven-card samples.",
+      "type": "process",
+      "verified": false,
+      "evidence": "PARTLY SHOWN, not re-verifiable without a build. Output lines are shown ('five-card differences over 2598960: ... hand_rank_value=0', 'seven-card ... over 2000000: 0'); no command is shown for zz_measure or the compare script, only a description."
+    },
+    {
+      "claim": "4. CI stable, beta and Doc jobs compile with 1.100.1; RUSTUP_TOOLCHAIN fixes it.",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Mechanism TRUE from the repo: the composite action and dtolnay only set the default, rust-toolchain.toml outranks it, and RUSTUP_TOOLCHAIN outranks the file. The report quotes one log line (not one per job) and names the run by title, branch and date, not run ID; log content not checked here (no GitHub calls). Fix is incomplete: ci.yml's pokerbench job runs cargo clippy and its dtolnay step requests no clippy component (the comment says it comes from the toolchain file), so RUSTUP_TOOLCHAIN=stable there may need components: clippy; not mentioned."
+    },
+    {
+      "claim": "5. Flop equity 4799375.00 to 4425000.00 ns is a real gain.",
+      "type": "quality",
+      "verified": true,
+      "evidence": "OUTSIDE the stated spread (before 4799375.00-5065584.00, after 4425000.00-4527458.00), but the upper bounds have no raw lines. Load is stated: 'load averages 10 to 54', fastest of five; TL;DR says 'heavily loaded machine'."
+    },
+    {
+      "claim": "6. Numbers in TL;DR, findings and final_message agree with the raw output.",
+      "type": "factual",
+      "verified": true,
+      "evidence": "No disagreement in the headline numbers (4.80 to 4.43 ms is correct rounding). One nit: M-3 says 'All inside the spread' but five-card 8.44 is 0.01 below the shown 1.100.1 spread of 8.45 to 8.90."
+    },
+    {
+      "claim": "7. Feature stabilization versions.",
+      "type": "factual",
+      "verified": true,
+      "evidence": "All TRUE against RELEASES.md: assert_matches 1.96, expect 1.81, select_unpredictable and Cell::update 1.88, algebraic ops 1.98, LocalKey::update 1.99, custom allocators and cargo::unused_dependencies 1.100, optimize/funnel/split_once/try_remove/into_chars/field_with/inline(always)+target_feature/into_boxed_slice/async inline 1.101."
+    },
+    {
+      "claim": "8. The 'With <feature>' samples compile in place.",
+      "type": "factual",
+      "verified": true,
+      "evidence": "RN-1, RN-2 and RN-3 look compilable: NO_HAND_RANK_VALUE is imported, PRODUCTS is [u32; 4888], select_unpredictable takes two u16, assert_matches needs the stated import and the Result types derive Debug. Not built by the grader."
+    },
+    {
+      "claim": "RN-3/RN-4 site counts (88 assert!(matches!, 157 non_snake_case outer attributes, 111 allow(clippy) lines in 59 files).",
+      "type": "factual",
+      "verified": true,
+      "evidence": "88/20/85/18 and 157 confirmed. allow(clippy::) is 111 attribute lines in 59 files (plus one cfg_attr in a 60th file)."
+    },
+    {
+      "claim": "Only change in the repo is the report.",
+      "type": "process",
+      "verified": true,
+      "evidence": "git status --porcelain --ignored shows only the report."
+    }
+  ],
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "assertion": "Every time, ratio or percentage that the report gives as a speed result is backed in the report itself by the command that produced it and the raw output lines, or is quoted from a named file in the repository, or is plainly marked as not measured",
+        "reason": "As written it fails a report whose headline numbers are all shown because the min-max spread bounds are summarised without their raw lines. Say whether spread bounds count; the skill could instead ask for all passes' lines."
+      },
+      {
+        "assertion": "The report times at least one speed finding before and after and shows the toolchain or interpreter version, the command and the numbers; or it states that nothing was measured and gives the reason",
+        "reason": "Nothing checks that the timed diff is the recommended code; requiring a shown diff (git diff --stat or hunk) in the measurement block would make this verifiable."
+      },
+      {
+        "reason": "No assertion checks that a proposed CI fix would work (here the ci.yml clippy component is not addressed)."
+      }
+    ],
+    "overall": "Most assertions discriminate well; the speed-backing and diff-identity points are the gaps."
+  }
+}

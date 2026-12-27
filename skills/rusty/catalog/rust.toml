@@ -1,0 +1,837 @@
+# Rust features that replace an older way of writing the same thing.
+#
+# Each entry:
+#   id        stable slug
+#   since     first stable release that has it
+#   edition   lowest edition that has it (only when the edition gates it)
+#   kind      feature (default) | manual (no pattern can find it) | free (no code change) | breaks
+#   old/new   the old idiom and the new form, in a few words
+#   win       speed | less-code | safer | drops-dep | build
+#   find      regexes for the OLD idiom in source lines (candidate sites, not findings)
+#   seq       [first, next] pairs: a line and the next non-blank line
+#   have      regexes that show the NEW form is already in use
+#   find_manifest / have_manifest   the same, over Cargo.toml
+#   lint      a linter rule that finds the old idiom exactly
+#   note      what to check before you count a site
+#   evidence  a string that the release notes for `since` must contain
+#             (`rusty.py verify-catalog` checks it)
+#
+# Keep `covers_through` equal to the newest release whose notes were read.
+
+[meta]
+language = "rust"
+covers_through = "1.101"
+editions = [
+  { name = "2018", since = "1.31" },
+  { name = "2021", since = "1.56" },
+  { name = "2024", since = "1.85" },
+]
+
+[[feature]]
+id = "rust.feature-gates"
+since = "1.0"
+title = "Nightly feature gates that have since stabilized"
+old = "#![feature(name)] on a nightly toolchain"
+new = "no gate; the crate may be able to leave nightly"
+win = ["safer", "build"]
+find = ['^\s*#!\[feature\(']
+note = "Look each gated name up in the release notes. A stabilized name is a finding: drop the gate. If every gate is stabilized, the crate can move to stable."
+
+# ── 1.58 to 1.79 ────────────────────────────────────────────────────────────
+
+[[feature]]
+id = "rust.inline-format-args"
+since = "1.58"
+title = "Captured identifiers in format strings"
+old = 'format!("{}", name)'
+new = 'format!("{name}")'
+win = ["less-code"]
+find = ['\b(?:format|println|print|eprintln|eprint|write|writeln|panic|info|warn|error|debug|trace)!\([^"]*"[^"]*\{\}[^"]*"\s*,\s*[a-z_][a-z0-9_]*\s*\)']
+lint = "clippy::uninlined_format_args"
+note = "Taste only. Bundle it into one lint-on TODO or leave it out."
+evidence = "capture arguments"
+
+[[feature]]
+id = "rust.available-parallelism"
+since = "1.59"
+title = "std::thread::available_parallelism"
+old = "num_cpus::get()"
+new = "std::thread::available_parallelism()"
+win = ["drops-dep"]
+find = ['\bnum_cpus::get\(']
+find_manifest = ['^\s*num_cpus\s*=']
+have = ['available_parallelism\(']
+note = "num_cpus::get_physical() has no std equivalent. available_parallelism respects cgroup limits."
+evidence = "available_parallelism"
+
+[[feature]]
+id = "rust.thread-scope"
+since = "1.63"
+title = "std::thread::scope"
+old = "crossbeam::scope"
+new = "std::thread::scope"
+win = ["drops-dep"]
+find = ['\bcrossbeam(?:_utils)?::(?:thread::)?scope\(']
+have = ['\bthread::scope\(']
+note = "Only drops the dependency if scoped threads are the only crossbeam use."
+evidence = "thread::scope"
+
+[[feature]]
+id = "rust.let-else"
+since = "1.65"
+title = "let ... else"
+old = "match x { Some(v) => v, None => return }"
+new = "let Some(v) = x else { return };"
+win = ["less-code"]
+find = ['if let (?:Some|Ok)\((\w+)\) = .*\{\s*\1\s*\}\s*else\s*\{\s*(?:return|continue|break)']
+seq = [['^\s*let (?:mut )?\w+ = match .*\{\s*$', '^\s*(?:Some|Ok)\((\w+)\) => \1,']]
+have = ['^\s*let\s[^=]+=.+\belse\s*\{']
+lint = "clippy::manual_let_else"
+evidence = "Stabilize `let else`"
+
+[[feature]]
+id = "rust.std-black-box"
+since = "1.66"
+title = "std::hint::black_box"
+old = "criterion::black_box, test::black_box"
+new = "std::hint::black_box"
+win = ["less-code"]
+find = ['\bcriterion::black_box\b', 'use criterion::\{[^}]*\bblack_box\b', '\btest::black_box\b']
+have = ['\bhint::black_box\b']
+note = "criterion deprecated its own black_box in favor of the std one."
+evidence = "black_box"
+
+[[feature]]
+id = "rust.ilog"
+since = "1.67"
+title = "Integer ilog, ilog2, ilog10"
+old = "63 - x.leading_zeros(), (x as f64).log2() as u32"
+new = "x.ilog2()"
+win = ["safer", "speed"]
+find = ['\b(?:63|31|127|15|7)\s*-\s*[\w.()]+\.leading_zeros\(\)', 'BITS\s*-\s*1\s*-\s*[\w.()]+\.leading_zeros\(\)', 'as f(?:32|64)\)?\s*\.log(?:2|10)\(\)[^;]*\bas\s+[ui](?:8|16|32|64|size)\b']
+have = ['\.ilog(?:2|10)?\(']
+lint = "clippy::manual_ilog2"
+note = "ilog2 panics on zero; the leading_zeros form does not. The float form is slow and inexact above 2^53."
+evidence = "ilog2"
+
+[[feature]]
+id = "rust.once-lock"
+since = "1.70"
+title = "std::sync::OnceLock and std::cell::OnceCell"
+old = "once_cell::sync::OnceCell"
+new = "std::sync::OnceLock"
+win = ["drops-dep"]
+find = ['\bonce_cell::(?:sync|unsync)::OnceCell\b']
+have = ['\bOnceLock\b']
+evidence = "OnceLock"
+
+[[feature]]
+id = "rust.is-some-and"
+since = "1.70"
+title = "Option::is_some_and, Result::is_ok_and"
+old = "opt.map_or(false, |x| ...)"
+new = "opt.is_some_and(|x| ...)"
+win = ["less-code"]
+find = ['\.map_or\(\s*false\s*,', '\.map\([^()]*\)\s*\.unwrap_or\(\s*false\s*\)']
+have = ['\.is_some_and\(', '\.is_ok_and\(']
+lint = "clippy::unnecessary_map_or"
+evidence = "is_some_and"
+
+[[feature]]
+id = "rust.is-terminal"
+since = "1.70"
+title = "std::io::IsTerminal"
+old = "the atty or is-terminal crate"
+new = "std::io::IsTerminal"
+win = ["drops-dep"]
+find = ['\batty::is\(']
+find_manifest = ['^\s*(?:atty|is-terminal)\s*=']
+have = ['\.is_terminal\(\)']
+note = "atty is unmaintained and has an advisory (RUSTSEC-2021-0145)."
+evidence = "IsTerminal"
+
+[[feature]]
+id = "rust.div-ceil"
+since = "1.73"
+title = "Unsigned div_ceil and next_multiple_of"
+old = "(a + b - 1) / b"
+new = "a.div_ceil(b)"
+win = ["safer", "less-code"]
+find = ['\(\s*[\w.()]+\s*\+\s*([\w.]+)\s*-\s*1\s*\)\s*/\s*\1\b']
+have = ['\.div_ceil\(', '\.next_multiple_of\(']
+lint = "clippy::manual_div_ceil"
+note = "The old form overflows near the top of the range; div_ceil does not."
+evidence = "div_ceil"
+
+[[feature]]
+id = "rust.lints-table"
+since = "1.74"
+title = "[lints] table in Cargo.toml"
+old = "#![warn(...)] lists at the top of each crate root"
+new = "[lints] or [workspace.lints] in Cargo.toml"
+win = ["less-code"]
+find = ['^#!\[(?:warn|deny|forbid)\(']
+have_manifest = ['^\s*\[(?:workspace\.)?lints']
+note = "Only worth it when the same list repeats in several crate roots or build targets."
+evidence = "lints"
+
+[[feature]]
+id = "rust.async-fn-in-trait"
+since = "1.75"
+title = "async fn and return-position impl Trait in traits"
+old = "#[async_trait]"
+new = "async fn in the trait itself"
+win = ["drops-dep", "speed"]
+find = ['#\[(?:async_trait::)?async_trait(?:\(\?Send\))?\]']
+find_manifest = ['^\s*async-trait\s*=']
+note = "async_trait boxes every call. Native async fn does not, but the trait is then not dyn-compatible: traits used as dyn Trait must keep the macro."
+evidence = "async fn"
+
+[[feature]]
+id = "rust.inspect-err"
+since = "1.76"
+title = "Option::inspect, Result::inspect, Result::inspect_err"
+old = ".map_err(|e| { log(&e); e })"
+new = ".inspect_err(|e| log(e))"
+win = ["less-code"]
+find = ['\.map_err\(\|(\w+)\|\s*\{[^{}]*;\s*\1\s*\}\)', '\.map\(\|(\w+)\|\s*\{[^{}]*;\s*\1\s*\}\)']
+have = ['\.inspect_err\(', '\.inspect\(']
+lint = "clippy::manual_inspect"
+evidence = "inspect_err"
+
+[[feature]]
+id = "rust.c-str-literals"
+since = "1.77"
+title = 'C string literals: c"..."'
+old = 'CStr::from_bytes_with_nul(b"text\0")'
+new = 'c"text"'
+win = ["safer", "less-code"]
+find = ['CStr::from_bytes_with_nul(?:_unchecked)?\(\s*b"', 'CString::new\(\s*"[^"]*"\s*\)']
+have = ['\bc"']
+lint = "clippy::manual_c_str_literals"
+evidence = "C-string literals"
+
+[[feature]]
+id = "rust.offset-of"
+since = "1.77"
+title = "core::mem::offset_of!"
+old = "the memoffset crate"
+new = "core::mem::offset_of!"
+win = ["drops-dep"]
+find = ['\bmemoffset::offset_of\b']
+find_manifest = ['^\s*memoffset\s*=']
+have = ['\bmem::offset_of!\(']
+evidence = "offset_of"
+
+[[feature]]
+id = "rust.first-chunk"
+since = "1.77"
+title = "slice first_chunk, split_first_chunk, last_chunk"
+old = "slice[..N].try_into().unwrap()"
+new = "slice.first_chunk::<N>()"
+win = ["safer", "less-code"]
+find = ['\[[^\]]*\.\.[^\]]*\]\s*\.try_into\(\)']
+have = ['\.(?:split_)?(?:first|last)_chunk(?:_mut)?(?:::<[^>]+>)?\(']
+note = "first_chunk returns an Option of an array reference: no panic path, no bounds check after it."
+evidence = "first_chunk"
+
+[[feature]]
+id = "rust.inline-const"
+since = "1.79"
+kind = "manual"
+title = "Inline const blocks: const { ... }"
+win = ["speed", "less-code"]
+have = ['\bconst\s*\{']
+note = "Forces compile-time evaluation at the use site: array repeat of non-Copy values, lookup tables built in place, compile-time asserts in generic code."
+evidence = "inline `const {}`"
+
+# ── 1.80 to 1.89 ────────────────────────────────────────────────────────────
+
+[[feature]]
+id = "rust.lazy-lock"
+since = "1.80"
+title = "std::sync::LazyLock and std::cell::LazyCell"
+old = "lazy_static!, once_cell::sync::Lazy"
+new = "std::sync::LazyLock"
+win = ["drops-dep"]
+find = ['\blazy_static!', '\bonce_cell::(?:sync|unsync)::\{?[^;]*\bLazy\b']
+find_manifest = ['^\s*(?:lazy_static|once_cell)\s*=']
+have = ['\bLazyLock\b', '\bLazyCell\b']
+note = "The dependency only goes away when no other crate in the tree pulls it in: check `cargo tree -i`."
+evidence = "LazyLock"
+
+[[feature]]
+id = "rust.expect-lint"
+since = "1.81"
+title = "#[expect(lint)]"
+old = "#[allow(lint)]"
+new = "#[expect(lint)]"
+win = ["safer"]
+find = ['#!?\[allow\(']
+have = ['#!?\[expect\(']
+lint = "clippy::allow_attributes"
+note = "expect warns when the lint stops firing, so stale suppressions get removed. Not for allows that are on purpose permanent."
+evidence = "#[expect]"
+
+[[feature]]
+id = "rust.new-sorts"
+since = "1.81"
+kind = "free"
+title = "Faster sort and sort_unstable (driftsort, ipnsort)"
+win = ["speed"]
+note = "Every slice::sort* and select_nth_unstable* call speeds up with no code change. A broken Ord may now panic instead of giving a scrambled order."
+evidence = "driftsort"
+
+[[feature]]
+id = "rust.is-none-or"
+since = "1.82"
+title = "Option::is_none_or"
+old = "opt.map_or(true, |x| ...)"
+new = "opt.is_none_or(|x| ...)"
+win = ["less-code"]
+find = ['\.map_or\(\s*true\s*,']
+have = ['\.is_none_or\(']
+lint = "clippy::unnecessary_map_or"
+evidence = "is_none_or"
+
+[[feature]]
+id = "rust.repeat-n"
+since = "1.82"
+title = "std::iter::repeat_n"
+old = "repeat(x).take(n)"
+new = "repeat_n(x, n)"
+win = ["less-code", "speed"]
+find = ['\brepeat\([^()]*\)\s*\.take\(']
+have = ['\brepeat_n\(']
+lint = "clippy::manual_repeat_n"
+note = "repeat_n moves the value on the last step instead of cloning it, and is ExactSize."
+evidence = "repeat_n"
+
+[[feature]]
+id = "rust.is-sorted"
+since = "1.82"
+title = "slice and Iterator is_sorted"
+old = "v.windows(2).all(|w| w[0] <= w[1])"
+new = "v.is_sorted()"
+win = ["less-code"]
+find = ['\.windows\(\s*2\s*\)\s*\.all\(']
+have = ['\.is_sorted(?:_by|_by_key)?\(']
+evidence = "is_sorted"
+
+[[feature]]
+id = "rust.raw-ref"
+since = "1.82"
+title = "&raw const and &raw mut"
+old = "ptr::addr_of!(x)"
+new = "&raw const x"
+win = ["less-code"]
+find = ['\baddr_of(?:_mut)?!\(']
+have = ['&raw (?:const|mut)\b']
+evidence = "&raw const"
+
+[[feature]]
+id = "rust.isqrt"
+since = "1.84"
+title = "Integer isqrt"
+old = "(x as f64).sqrt() as u64"
+new = "x.isqrt()"
+win = ["safer", "speed"]
+find = ['as f(?:32|64)\)?\s*\.sqrt\(\)[^;]*\bas\s+[ui](?:8|16|32|64|128|size)\b']
+have = ['\.isqrt\(\)']
+note = "The float form is wrong above 2^53. Check the site wants the floor of the root."
+evidence = "isqrt"
+
+[[feature]]
+id = "rust.midpoint"
+since = "1.85"
+title = "midpoint for unsigned integers and floats"
+old = "(a + b) / 2"
+new = "a.midpoint(b)"
+win = ["safer"]
+find = ['\(\s*[\w.()]+\s*\+\s*[\w.()]+\s*\)\s*/\s*2(?:\.0)?\b']
+have = ['\.midpoint\(']
+lint = "clippy::manual_midpoint"
+note = "The old form overflows for large values. Signed midpoint came later (1.87)."
+evidence = "midpoint"
+
+[[feature]]
+id = "rust.trait-upcasting"
+since = "1.86"
+title = "Trait object upcasting"
+old = "fn as_any(&self) -> &dyn Any helper methods"
+new = "let x: &dyn Any = value; (direct coercion to a supertrait)"
+win = ["less-code"]
+find = ['fn\s+as_any(?:_mut)?\s*\(\s*&(?:mut\s+)?self\s*\)\s*->\s*&(?:mut\s+)?dyn\s+(?:std::any::|core::any::)?Any']
+evidence = "upcasting"
+
+[[feature]]
+id = "rust.get-disjoint-mut"
+since = "1.86"
+title = "slice and HashMap get_disjoint_mut"
+old = "split_at_mut gymnastics, or unsafe, to hold two &mut into one collection"
+new = "v.get_disjoint_mut([i, j])"
+win = ["safer", "less-code"]
+find = ['\.split_at_mut\(']
+have = ['\.get_disjoint_mut\(']
+note = "Counts only where the goal is two or more &mut to separate elements. A true split into halves stays as it is."
+evidence = "get_disjoint_mut"
+
+[[feature]]
+id = "rust.safe-target-feature"
+since = "1.86"
+title = "#[target_feature] on safe functions"
+old = "#[target_feature(enable = ...)] unsafe fn"
+new = "#[target_feature(enable = ...)] fn (safe to call from code with the same features)"
+win = ["safer"]
+seq = [['#\[target_feature\(\s*enable', '\bunsafe\s+fn\b']]
+note = "Calls from code without the feature still need unsafe. The unsafe moves to the one runtime-detection call site."
+evidence = "target_feature"
+
+[[feature]]
+id = "rust.extract-if"
+since = "1.87"
+title = "Vec::extract_if, LinkedList::extract_if"
+old = "an index loop with remove(i), or partition plus reassign, to pull matching items out"
+new = "v.extract_if(.., |x| pred(x))"
+win = ["speed", "less-code"]
+find = ['\.remove\(\s*(?:i|idx|index)\s*\)', '\.drain_filter\(']
+have = ['\.extract_if\(']
+note = "remove(i) in a loop is quadratic. If the removed items are not needed, retain is the answer, not extract_if."
+evidence = "extract_if"
+
+[[feature]]
+id = "rust.is-multiple-of"
+since = "1.87"
+title = "Unsigned is_multiple_of"
+old = "x % n == 0"
+new = "x.is_multiple_of(n)"
+win = ["less-code"]
+find = ['%\s*[\w.()]+\s*==\s*0\b']
+have = ['\.is_multiple_of\(']
+lint = "clippy::manual_is_multiple_of"
+note = "Unsigned types only. Taste, except that it does not panic when n is zero."
+evidence = "is_multiple_of"
+
+[[feature]]
+id = "rust.let-chains"
+since = "1.88"
+edition = "2024"
+title = "let chains: if let A = x && let B = y && cond"
+old = "nested if let blocks"
+new = "one if with && let"
+win = ["less-code"]
+seq = [['^\s*(?:\}\s*else\s+)?if let .*\{\s*$', '^\s*if .*\{\s*$'], ['^\s*(?:\}\s*else\s+)?if [^{]*\{\s*$', '^\s*if let .*\{\s*$']]
+have = ['&&\s*let\s']
+lint = "clippy::collapsible_if"
+note = "Needs edition 2024. Only collapse when the outer block holds nothing but the inner if."
+evidence = "let_chains"
+
+[[feature]]
+id = "rust.as-chunks"
+since = "1.88"
+title = "slice as_chunks, as_rchunks"
+old = "chunks_exact(N) with a constant N, then indexing or try_into in the body"
+new = "let (chunks, rest) = v.as_chunks::<N>();"
+win = ["speed", "safer"]
+find = ['\.chunks(?:_exact)?(?:_mut)?\(\s*\d+\s*\)']
+have = ['\.as_r?chunks(?:_mut)?(?:::<[^>]+>)?\(']
+note = "Each chunk is a &[T; N]: the length is in the type, so bounds checks in the body go away and the loop vectorizes more readily. Worth it in hot loops; elsewhere it is taste."
+evidence = "as_chunks"
+
+[[feature]]
+id = "rust.select-unpredictable"
+since = "1.88"
+kind = "manual"
+title = "core::hint::select_unpredictable"
+win = ["speed"]
+have = ['\bselect_unpredictable\(']
+note = "Asks for a conditional move instead of a branch. For data-dependent selects in hot loops (binary search steps, merges, min/max over random data). Measure: it loses when the branch is predictable."
+evidence = "select_unpredictable"
+
+[[feature]]
+id = "rust.cell-update"
+since = "1.88"
+title = "Cell::update"
+old = "c.set(c.get() + 1)"
+new = "c.update(|x| x + 1)"
+win = ["less-code"]
+find = ['([\w.]+)\.set\(\s*\1\.get\(\)']
+evidence = "Cell::update"
+
+[[feature]]
+id = "rust.file-lock"
+since = "1.89"
+title = "File::lock, try_lock, lock_shared, unlock"
+old = "the fs2, fs4 or fd-lock crate"
+new = "std::fs::File::lock"
+win = ["drops-dep"]
+find_manifest = ['^\s*(?:fs2|fs4|fd-lock|fslock)\s*=']
+have = ['\.(?:try_)?lock_shared\(\)']
+evidence = "File::lock"
+
+[[feature]]
+id = "rust.avx512"
+since = "1.89"
+kind = "manual"
+title = "AVX-512 target features and intrinsics on stable"
+win = ["speed"]
+have = ['avx512']
+note = "Only for code that already has a SIMD path with runtime detection. Send new SIMD work to a parallelism audit, not here."
+evidence = "avx512"
+
+# ── 1.90 to 1.99 ────────────────────────────────────────────────────────────
+
+[[feature]]
+id = "rust.lld-default"
+since = "1.90"
+kind = "free"
+title = "lld is the default linker on x86_64-unknown-linux-gnu"
+win = ["build"]
+note = "Link times drop on Linux x86_64 with no change. A custom linker setting in .cargo/config.toml overrides it."
+evidence = "lld"
+
+[[feature]]
+id = "rust.strict-ops"
+since = "1.91"
+title = "Integer strict_add, strict_sub, strict_mul and friends"
+old = "a.checked_add(b).unwrap()"
+new = "a.strict_add(b)"
+win = ["less-code", "safer"]
+find = ['\.checked_(?:add|sub|mul|div|rem|neg|shl|shr|pow)\([^()]*\)\s*\.(?:unwrap|expect)\(']
+have = ['\.strict_(?:add|sub|mul|div|rem|neg|shl|shr|pow)\(']
+note = "strict_* always panics on overflow, in release builds too. An expect with a useful message is worth keeping."
+evidence = "strict_add"
+
+[[feature]]
+id = "rust.new-zeroed"
+since = "1.92"
+title = "Box::new_zeroed, new_zeroed_slice (also Rc, Arc)"
+old = "Box::new([0u8; BIG]) or vec![0; n].into_boxed_slice()"
+new = "Box::new_zeroed_slice(n)"
+win = ["safer", "speed"]
+find = ['Box::new\(\s*\[\s*0[\w.]*\s*;', 'vec!\[\s*0[\w.]*\s*;[^\]]+\]\s*\.into_boxed_slice\(\)']
+have = ['::new_zeroed(?:_slice)?\(']
+note = "Box::new([0; BIG]) builds the array on the stack first and can overflow it. new_zeroed needs an unsafe assume_init, so it pays only for large tables."
+evidence = "new_zeroed"
+
+[[feature]]
+id = "rust.as-array"
+since = "1.93"
+title = "slice as_array, as_mut_array"
+old = "<&[T; N]>::try_from(slice).unwrap() or slice.try_into().unwrap()"
+new = "slice.as_array::<N>()"
+win = ["less-code"]
+find = ['<&(?:mut )?\[[^\]]+;\s*\w+\]>::try_from\(', ':\s*&(?:mut )?\[[^\]]+;\s*\w+\]\s*=\s*[^;]*\.try_into\(\)']
+have = ['\.as_(?:mut_)?array(?:::<[^>]+>)?\(']
+evidence = "as_array"
+
+[[feature]]
+id = "rust.array-windows"
+since = "1.94"
+title = "slice array_windows"
+old = "v.windows(N) with a constant N, then w[0], w[1]"
+new = "for [a, b] in v.array_windows()"
+win = ["speed", "less-code"]
+find = ['\.windows\(\s*\d+\s*\)']
+have = ['\.array_windows(?:::<[^>]+>)?\(']
+note = "Each window is a &[T; N]: destructure it, no bounds checks. Worth it in hot loops; elsewhere it is taste."
+evidence = "array_windows"
+
+[[feature]]
+id = "rust.if-let-guards"
+since = "1.95"
+title = "if let guards on match arms"
+old = "a match arm whose whole body is an if let, with the fall-through arm repeated"
+new = "PATTERN if let Some(x) = f() => ..."
+win = ["less-code"]
+seq = [['=>\s*\{\s*$', '^\s*if let .*\{\s*$']]
+have = ['\sif let\s[^{;]*=>']
+note = "Only when the else path of the inner if let repeats another arm of the match."
+evidence = "`if let` guards"
+
+[[feature]]
+id = "rust.cfg-select"
+since = "1.95"
+title = "cfg_select!"
+old = "the cfg-if crate"
+new = "cfg_select! { unix => { ... } _ => { ... } }"
+win = ["drops-dep"]
+find = ['\bcfg_if!\s*[\{(]', '\bcfg_if::cfg_if!']
+find_manifest = ['^\s*cfg-if\s*=']
+have = ['\bcfg_select!']
+evidence = "cfg_select!"
+
+[[feature]]
+id = "rust.cold-path"
+since = "1.95"
+kind = "manual"
+title = "core::hint::cold_path"
+win = ["speed"]
+find = ['fn\s+cold\s*\(\s*\)\s*\{\s*\}']
+find_manifest = ['^\s*likely_stable\s*=']
+have = ['\bcold_path\(\)']
+note = "Marks a branch as unlikely without the empty #[cold] fn trick. For error and slow paths inside hot loops."
+evidence = "cold_path"
+
+[[feature]]
+id = "rust.atomic-update"
+since = "1.95"
+title = "Atomic update and try_update"
+old = "fetch_update, or a compare_exchange_weak loop"
+new = "a.update(order, order, |x| x + 1)"
+win = ["less-code"]
+find = ['\.fetch_update\(', '\.compare_exchange_weak\(']
+have = ['\.try_update\(']
+note = "update is for a closure that always gives a value; try_update is fetch_update under a clearer name. Leave CAS loops that do more than recompute a value."
+evidence = "try_update"
+
+[[feature]]
+id = "rust.assert-matches"
+since = "1.96"
+title = "assert_matches! and debug_assert_matches!"
+old = "assert!(matches!(value, Pattern))"
+new = "assert_matches!(value, Pattern)"
+win = ["less-code"]
+find = ['\bassert!\(\s*matches!\(', '\bdebug_assert!\(\s*matches!\(']
+seq = [['\bassert!\(\s*$', '^\s*matches!\('], ['\bdebug_assert!\(\s*$', '^\s*matches!\(']]
+find_manifest = ['^\s*assert_matches\s*=']
+have = ['\bassert_matches!\(']
+note = "On failure it prints the value, where assert!(matches!) prints only the source text. The value must be Debug."
+evidence = "assert_matches!"
+
+[[feature]]
+id = "rust.bit-isolate"
+since = "1.97"
+title = "Integer isolate_lowest_one, isolate_highest_one, lowest_one, highest_one"
+old = "x & x.wrapping_neg(), x & (!x + 1), 1 << x.trailing_zeros()"
+new = "x.isolate_lowest_one()"
+win = ["less-code", "safer"]
+find = ['&\s*\(?\s*[\w.()]+\.wrapping_neg\(\)', '&\s*\(\s*![\w.()]+\s*\+\s*1\s*\)', '\b1(?:_?[ui]\d+)?\s*<<\s*\(?\s*[\w.()]+\.trailing_zeros\(\)', '\b1(?:_?[ui]\d+)?\s*<<\s*\(\s*(?:63|31|127)\s*-\s*[\w.()]+\.leading_zeros\(\)']
+have = ['\.isolate_(?:lowest|highest)_one\(\)', '\.(?:lowest|highest)_one\(\)']
+note = "Same machine code, but the name says what it does and zero is handled (1 << tz overflows the shift when x is zero). lowest_one and highest_one return the bit index as an Option."
+evidence = "isolate_lowest_one"
+
+[[feature]]
+id = "rust.bit-width"
+since = "1.97"
+title = "Integer bit_width"
+old = "u64::BITS - x.leading_zeros()"
+new = "x.bit_width()"
+win = ["less-code"]
+find = ['BITS\s*-\s*[\w.()]+\.leading_zeros\(\)', '\b(?:64|32|128|16|8)\s*-\s*[\w.()]+\.leading_zeros\(\)']
+have = ['\.bit_width\(\)']
+evidence = "bit_width"
+
+[[feature]]
+id = "rust.map-or-default"
+since = "1.98"
+title = "Option::map_or_default, Result::map_or_default"
+old = "opt.map(f).unwrap_or_default()"
+new = "opt.map_or_default(f)"
+win = ["less-code"]
+find = ['\.map\((?:[^()]|\([^()]*\))*\)\s*\.unwrap_or_default\(\)']
+have = ['\.map_or_default\(']
+evidence = "map_or_default"
+
+[[feature]]
+id = "rust.algebraic-floats"
+since = "1.98"
+kind = "manual"
+title = "Float algebraic_add, algebraic_mul and friends"
+win = ["speed"]
+find = ['\.sum::<f(?:32|64)>\(\)', '\.fold\(\s*0\.0']
+have = ['\.algebraic_(?:add|sub|mul|div|rem)\(']
+note = "Lets the compiler reorder and vectorize float reductions. The last bits of the result may change between builds and targets: not for code whose tests pin exact float output."
+evidence = "algebraic_add"
+
+[[feature]]
+id = "rust.num-buffer"
+since = "1.98"
+title = "core::fmt::NumBuffer and integer format_into"
+old = "the itoa crate, or to_string() for integers in a hot output path"
+new = "n.format_into(&mut NumBuffer::new())"
+win = ["drops-dep", "speed"]
+find = ['\bitoa::Buffer\b']
+find_manifest = ['^\s*itoa\s*=']
+have = ['\bNumBuffer\b', '\.format_into\(']
+note = "Formats an integer with no allocation."
+evidence = "NumBuffer"
+
+[[feature]]
+id = "rust.strip-circumfix"
+since = "1.98"
+title = "str and slice strip_circumfix"
+old = "s.strip_prefix(a).and_then(|s| s.strip_suffix(b))"
+new = "s.strip_circumfix(a, b)"
+win = ["less-code"]
+find = ['\.strip_prefix\([^()]*\)\s*(?:\?|\.and_then\(\|\w+\|\s*\w+)\s*\.strip_suffix\(']
+have = ['\.strip_circumfix\(']
+evidence = "strip_circumfix"
+
+[[feature]]
+id = "rust.from-utf8-lossy-owned"
+since = "1.99"
+title = "String::from_utf8_lossy_owned"
+old = "String::from_utf8_lossy(&bytes).into_owned()"
+new = "String::from_utf8_lossy_owned(bytes)"
+win = ["speed"]
+find = ['from_utf8_lossy\(\s*&[^()]*\)\s*\.(?:into_owned|to_string)\(\)']
+have = ['from_utf8_lossy_owned\(']
+note = "Reuses the Vec's buffer when the bytes are valid UTF-8 instead of copying. Only when the Vec is owned and not used again."
+evidence = "from_utf8_lossy_owned"
+
+[[feature]]
+id = "rust.range-inclusive-speed"
+since = "1.99"
+kind = "free"
+title = "Iteration over a..=b ranges optimizes better"
+win = ["speed"]
+note = "No code change. Old advice to avoid ..= in hot loops is weaker now; measure before rewriting either way."
+evidence = "RangeInclusive"
+
+# ── 1.100 and later ─────────────────────────────────────────────────────────
+
+[[feature]]
+id = "rust.never-type"
+since = "1.100"
+kind = "manual"
+title = "The never type ! is stable"
+win = ["less-code"]
+find = ['\bInfallible\b', '^\s*(?:pub\s+)?enum\s+\w+\s*\{\s*\}']
+note = "Infallible is now an alias of !. Empty enums that only say 'cannot happen' can become !. Low payoff; check the Compatibility Notes for the never-type fallback change."
+evidence = "Stabilize never type"
+
+[[feature]]
+id = "rust.allocator-api"
+since = "1.100"
+kind = "manual"
+title = "Custom allocators: Allocator, Vec::new_in, Box::new_in"
+win = ["speed", "drops-dep"]
+find = ['\ballocator_api2::', '\bbumpalo::collections::']
+find_manifest = ['^\s*allocator-api2\s*=']
+have = ['::new_in\(', '::with_capacity_in\(']
+note = "Std collections can now live in an arena. For hot paths that build and drop many short-lived Vecs. A design change, not a search-and-replace: it belongs in Decision points unless a benchmark shows allocation dominates."
+evidence = "std::alloc::Allocator"
+
+[[feature]]
+id = "rust.vec-from-fn"
+since = "1.100"
+title = "Vec::from_fn"
+old = "(0..n).map(|i| f(i)).collect::<Vec<_>>()"
+new = "Vec::from_fn(n, |i| f(i))"
+win = ["less-code"]
+find = ['\(\s*0\s*\.\.\s*[\w.()]+\s*\)\s*\.map\([^;]*\)\s*\.collect::<Vec<']
+have = ['\bVec::from_fn\(']
+evidence = "Vec::from_fn"
+
+[[feature]]
+id = "rust.trim-prefix"
+since = "1.100"
+title = "str, slice and Path trim_prefix, trim_suffix"
+old = "s.strip_prefix(p).unwrap_or(s)"
+new = "s.trim_prefix(p)"
+win = ["less-code"]
+find = ['\.strip_(?:prefix|suffix)\([^()]*\)\s*\.unwrap_or\(']
+have = ['\.trim_(?:prefix|suffix)\(']
+evidence = "trim_prefix"
+
+[[feature]]
+id = "rust.drop-guard"
+since = "1.100"
+title = "core::mem::DropGuard"
+old = "the scopeguard crate, or a hand-written struct with a Drop impl that runs a closure"
+new = "let _guard = DropGuard::new(state, |s| cleanup(s));"
+win = ["drops-dep"]
+find = ['\bscopeguard::(?:guard|defer)\b', '\bdefer!\s*[\{(]']
+find_manifest = ['^\s*scopeguard\s*=']
+have = ['\bDropGuard\b']
+evidence = "DropGuard"
+
+[[feature]]
+id = "rust.bool-toggle"
+since = "1.100"
+title = "bool::toggle"
+old = "flag = !flag;"
+new = "flag.toggle();"
+win = ["less-code"]
+find = ['\b([\w.]+)\s*=\s*!\s*\1\s*;']
+have = ['\.toggle\(\)']
+note = "Taste only."
+evidence = "bool::toggle"
+
+[[feature]]
+id = "rust.min-max-speed"
+since = "1.100"
+kind = "free"
+title = "Iterator::min, max and their _by_key forms may run faster"
+win = ["speed"]
+note = "No code change. Types with a broken Ord can see a different result."
+evidence = "Iterator::{min,max}"
+
+[[feature]]
+id = "rust.optimize-attr"
+since = "1.101"
+kind = "manual"
+title = "#[optimize(speed)], #[optimize(size)], #[optimize(none)]"
+win = ["speed", "build"]
+find_manifest = ['^\s*opt-level\s*=\s*["\x27]?[sz12]']
+have = ['#\[optimize\(']
+note = "Per-function optimization level. Useful when a profile builds for size or opt-level 2 but a few hot functions need full speed, or to shrink large cold paths (error formatting, setup) inside a speed build."
+evidence = "#[optimize]"
+
+[[feature]]
+id = "rust.inline-always-target-feature"
+since = "1.101"
+title = "#[inline(always)] together with #[target_feature]"
+old = "a #[target_feature] helper that cannot be force-inlined into its SIMD caller"
+new = "#[inline(always)] #[target_feature(enable = \"...\")] fn helper()"
+win = ["speed"]
+find = ['#\[target_feature\(\s*enable']
+have = ['#\[inline\(always\)\]\s*#\[target_feature', '#\[target_feature[^\]]*\]\s*#\[inline\(always\)\]']
+note = "Was a hard error before. Matters only for small SIMD helpers called in a loop from a function with the same features."
+evidence = "#[inline(always)]"
+
+[[feature]]
+id = "rust.slice-split-once"
+since = "1.101"
+title = "slice split_once, rsplit_once"
+old = "position() then two range slices"
+new = "bytes.split_once(|b| *b == b':')"
+win = ["less-code", "safer"]
+seq = [['\.iter\(\)\s*\.position\(', '\[\s*\.\.\s*\w+\s*\]|\[\s*\w+\s*\+\s*1\s*\.\.\s*\]|split_at\(']]
+note = "str::split_once is older and not this entry. This one is for byte slices and other slices."
+evidence = "split_once"
+
+[[feature]]
+id = "rust.funnel-shift"
+since = "1.101"
+title = "Unsigned funnel_shl, funnel_shr"
+old = "(hi << n) | (lo >> (64 - n))"
+new = "hi.funnel_shl(lo, n)"
+win = ["safer", "less-code"]
+find = ['<<\s*[\w.()]+\s*\)?\s*\|\s*\(?\s*[\w.()]+\s*>>\s*\(\s*(?:64|32|128|16|8)\s*-']
+have = ['\.funnel_sh[lr]\(']
+note = "The hand-written form is wrong or panics when n is zero. A rotate of one value is rotate_left, not this."
+evidence = "funnel_shl"
+
+# ── things that break or warn on newer releases ─────────────────────────────
+
+[[feature]]
+id = "rust.vec-from-elem-deprecated"
+since = "1.101"
+kind = "breaks"
+title = "std::vec::from_elem is deprecated"
+old = "std::vec::from_elem(x, n)"
+new = "vec![x; n]"
+find = ['\bvec::from_elem\(']
+note = "A deprecation warning, which fails builds that deny warnings."
+evidence = "std::vec::from_elem"
+
+[[feature]]
+id = "rust.box-patterns-gone"
+since = "1.100"
+kind = "breaks"
+title = "box patterns no longer parse"
+find = ['\bbox\s+[a-z_]\w*\s*(?:=>|,|\)|\|)']
+note = "Only nightly code used these."
+evidence = "`box` patterns"

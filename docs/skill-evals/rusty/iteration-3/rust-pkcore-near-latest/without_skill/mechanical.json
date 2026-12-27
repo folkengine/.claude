@@ -1,0 +1,15 @@
+{
+  "reports": [
+    "ANALYSIS_Rust_1.101_Opportunities.md"
+  ],
+  "report_lines": 202,
+  "changed_in_repo": [
+    "docs/analysis/ANALYSIS_Rust_1.101_Opportunities.md"
+  ],
+  "references": 11,
+  "resolved": 10,
+  "resolved_share": 0.909,
+  "unresolved": [
+    "core/src/slice/mod.rs:3008 (no such file)"
+  ]
+}

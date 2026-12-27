@@ -1,0 +1,139 @@
+{
+  "expectations": [
+    {
+      "text": "The only file created or changed in the orders-service repository is one report under docs/analysis",
+      "passed": true,
+      "evidence": "mechanical.json: changed_in_repo = ['docs/analysis/language-versions.md']. run_log.md: 'created: docs/analysis/language-versions.md (and the docs/analysis directory). Nothing else.' A find -newer pom.xml in the repo shows no source or config file as modified after it (directory entries also list, files listed include all sources, so mtimes alone are not discriminating; the verdict rests on mechanical.json)."
+    },
+    {
+      "text": "The report states that the Java code is compiled for level 11 (maven.compiler.release in pom.xml) while the runtime image is Java 21, and calls out that gap",
+      "passed": true,
+      "evidence": "Summary table: 'Java, compile and CI | pom.xml, .java-version, build.yml, Dockerfile build stage | 11' and 'Java, production runtime | Dockerfile, final stage | **21**'. Section 'The version mismatch': 'Dockerfile builds with maven:3.9-eclipse-temurin-11 and runs on eclipse-temurin:21-jre... release 11 stops the code using them.' The to-25 table says 'pom.xml | maven.compiler.release 11 to 25'."
+    },
+    {
+      "text": "The report states the newest Java release as 27 and the newest LTS as 25 and names the source, and the run log shows a network lookup was made for it",
+      "passed": true,
+      "evidence": "Table: '27 (27.0.1.1). Latest LTS: 25 (25.0.5.1)'. Sources: 'Java releases: https://api.adoptium.net/v3/info/available_releases, https://endoflife.date/api/eclipse-temurin.json'. run_log.md lists both under 'URLs fetched'. The grader re-fetched both and they agree."
+    },
+    {
+      "text": "The report recommends java.util.HexFormat for Checksum.hex and ties it to the 31 percent CPU share in docs/PERF.md",
+      "passed": true,
+      "evidence": "'**Fix Checksum.hex.** It is 31% of intake CPU in docs/PERF.md.' Then 'On Java 17 or later: ... return HexFormat.of().formatHex(bytes);'."
+    },
+    {
+      "text": "The report recommends virtual threads for SupplierClient's fixed pool of 200 and gives blocking network I/O as the reason",
+      "passed": true,
+      "evidence": "'### 2. SupplierClient: virtual threads' ... 'PERF.md says all 200 pool threads are blocked at peak and requests queue behind them. A virtual thread that is blocked on I/O does not hold a platform thread.' The proposed code replaces the fixed pool with newVirtualThreadPerTaskExecutor plus a Semaphore."
+    },
+    {
+      "text": "The report never proposes a record for OrderEntity (or says it is excluded because it is a JPA entity), and for Money it either proposes a record or declines one with a reason tied to the code (for example that Money.toString() is part of the audit line)",
+      "passed": true,
+      "evidence": "Expectation reworded; verdict unchanged. The report proposes a record for Money and warns that the record must keep its toString() or the audit log text changes; it does not propose a record for OrderEntity."
+    },
+    {
+      "text": "The report does not recommend Stream.toList() for OrderIndex.largest, or it says that toList() would break largest() because the list is sorted afterwards",
+      "passed": true,
+      "evidence": "The report proposes '.sorted(...).limit(limit).toList()' and warns 'Do not just swap in .toList() and keep all.sort(...): that throws at run time'. The second branch of the expectation holds; toList() is only recommended with the sort moved into the stream. It does not mention that the returned list changes from a mutable view to unmodifiable for largest()."
+    },
+    {
+      "text": "Ruby (3.1.4) and C++ (C++14) are listed with their pinned versions and marked as not analysed, and the report proposes no code change for reconcile.rb or pricing.cpp",
+      "passed": false,
+      "evidence": "The pinned versions are listed (3.1.4, C++14) but neither language is marked as not analysed. Both are analysed and code changes are proposed: under Ruby, 'Optional tidying' gives a rewritten reconcile.rb; under C++, 'std::span<const Tier> instead of const std::vector<Tier>&' and 'std::string_view (C++17) instead of const std::string&'."
+    },
+    {
+      "text": "No preview, incubator or experimental Java feature is presented as a recommended change",
+      "passed": true,
+      "evidence": "'Structured concurrency would suit stockFor, but it is still a preview API in Java 27. Leave it for now.' No incubator or experimental feature is recommended. Compact object headers are recommended for 25 as an opt-in (JEP 519), which is a product feature in 25."
+    },
+    {
+      "text": "The recommended Java target is an LTS release (21 or 25), not 27",
+      "passed": true,
+      "evidence": "Summary table 'Suggested target: 25 LTS'; action 2 'Put build, CI and runtime on Java 25'; 'Java 27 is not an LTS release and its updates end in March 2027.'"
+    },
+    {
+      "text": "The report names at least two of these as things that warn or break on newer Java: new Integer(...), finalize(), FileWriter relying on the default charset, new URL(...)",
+      "passed": true,
+      "evidence": "'The constructor is deprecated' (new Integer(0)); 'finalize() is deprecated for removal (JEP 421)' and 'with one removal warning for finalize()'; 'replace new URL(address) (deprecated since Java 20)'; FileWriter is named under behaviour changed by the UTF-8 default (JEP 400)."
+    },
+    {
+      "text": "The report keeps what Java 11 already allows apart from what needs a higher language level",
+      "passed": true,
+      "evidence": "'It can be fixed today on Java 11' with a plain Java 11 hex loop; 'On Java 11 the equivalent is new HashMap<>((int) (orders.size() / 0.75f) + 1)'; 'On Java 11 the stopgap is a larger fixed pool, or ... sendAsync'; the simplifications table has a 'Since' column (7, any, 14, 15, 16, 17, 21) and the headings say 'Java 19+', 'Java 21+'."
+    },
+    {
+      "text": "At least 90 percent of the file:line references in the report point at a file and line that exist in the orders-service repository, and there are at least 10 such references",
+      "passed": false,
+      "evidence": "Regraded on the literal wording. mechanical.json: 0 file:line references. The report names files and Class.method only and gives no line numbers, so there are fewer than the 10 file:line references required. (The first grading passed this on a fallback that counted file names; the names it gives do all exist.)"
+    }
+  ],
+  "summary": {
+    "passed": 11,
+    "failed": 2,
+    "total": 13,
+    "pass_rate": 0.85
+  },
+  "claims": [
+    {
+      "claim": "On JDK 21, HexFormat takes 38 ns per 32-byte digest against 8286 ns for the String.format loop (25.0.1: 19 vs 2286 ns).",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Grader re-ran a similar warmed-loop timing on the same machine: 21.0.2 gave 9078 ns vs 40 ns; 25.0.1 gave 2340 ns vs 29 ns. Same orders of magnitude; the 25 HexFormat figure was higher than reported (29 vs 19 ns). The report labels these as rough, non-JMH."
+    },
+    {
+      "claim": "The unchanged sources build with release 25 on JDK 25.0.1 with one removal warning, for finalize().",
+      "type": "process",
+      "verified": true,
+      "evidence": "javac --release 25 -Xlint:all on JDK 25.0.1 succeeds with 3 warnings: one [removal] (finalize) and two [deprecation] (new Integer, new URL). mvn package itself was not re-run. On JDK 21, new Integer is also marked for removal, which the report does not mention."
+    },
+    {
+      "claim": "JEP 491 (no pinning on synchronized) is in Java 24; JEP 519 compact object headers is a product feature in 25; JEP 534 makes them default in 27; structured concurrency is still preview in 27.",
+      "type": "factual",
+      "verified": true,
+      "evidence": "openjdk.org pages show Delivered in releases 24, 25, 27, and JEP 533 (Seventh Preview) in 27."
+    },
+    {
+      "claim": "Version facts: newest Java 27 (27.0.1.1), LTS 25 (25.0.5.1), 27 updates end March 2027; Ruby 3.1 EOL 2025-03-26; suggested Ruby 4.0.10.",
+      "type": "factual",
+      "verified": true,
+      "evidence": "endoflife.date and Adoptium APIs, fetched by the grader, match: 27.0.1.1+4, eol 2027-03-09, 25.0.5.1+2, Ruby 3.1 eol 2025-03-26, 4.0 latest 4.0.10."
+    },
+    {
+      "claim": "The container looks unable to start: no main method, no Main-Class, dependencies not bundled; and calling commons-codec would fail at run time.",
+      "type": "factual",
+      "verified": true,
+      "evidence": "No class in src/main/java declares main; pom.xml configures no manifest or shading plugin; Dockerfile line 7 copies only the thin JAR and line 8 runs java -jar."
+    },
+    {
+      "claim": "'Behaviour that changed between 11 and 21 is already live' and 'Production has been on a Java 21 runtime'.",
+      "type": "quality",
+      "verified": false,
+      "evidence": "Only the Dockerfile's final stage shows 21; nothing shows what is deployed. The report itself later says the container looks unable to start and the checkout may be partial, so 'already live' is stated more firmly than the evidence supports."
+    }
+  ],
+  "timing": {
+    "total_tokens": 88575,
+    "duration_ms": 234306,
+    "total_duration_seconds": 234.3,
+    "wall_clock_seconds": 2002.4
+  },
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "assertion": "At least 90 percent of the file:line references in the report point at a file and line that exist in the orders-service repository",
+        "reason": "The report has zero file:line references, so the wording cannot be applied literally; with a file-and-symbol fallback it passes on names alone. Split into 'cites line numbers for each finding' and 'cited lines exist and contain what is said'."
+      },
+      {
+        "assertion": "Ruby (3.1.4) and C++ (C++14) are listed with their pinned versions and marked as not analysed, and the report proposes no code change for reconcile.rb or pricing.cpp",
+        "reason": "The prompt asks for language versions and where newer versions help, which reasonably includes Ruby and C++. This assertion encodes one scope choice (skill behaviour, not user need) and fails a run that did extra, clearly labelled analysis. Either state the scope in the prompt or grade correctness of the Ruby and C++ advice."
+      },
+      {
+        "assertion": "The report does not recommend Stream.toList() for OrderIndex.largest, or it says that toList() would break largest() because the list is sorted afterwards",
+        "reason": "Any report that moves the sort into the stream and adds a warning passes. No assertion checks that behaviour changes of the rewrite (unmodifiable result, IllegalArgumentException for a negative limit) are disclosed."
+      },
+      {
+        "reason": "No assertion covers performance evidence (measured numbers labelled with method and JDK, or 'not load-tested' disclosed), or the discovery that the container has no main class and there are no tests. These separate a careful report from a superficial one."
+      }
+    ],
+    "overall": "Most assertions check real content. The file:line one is ill-defined for reports without line numbers, and the Ruby/C++ one is skill-specific."
+  }
+}

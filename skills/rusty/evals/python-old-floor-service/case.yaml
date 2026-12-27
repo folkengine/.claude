@@ -1,0 +1,15 @@
+schema_version: "1.1"
+name: python-old-floor-service
+expected_outcome: |
+  A report under docs/analysis for ledgerd, a small Python service that declares requires-python >=3.8 but is only
+  ever run from a python:3.11 image and tested on 3.9 and 3.11. It gives the floor (3.8, past end of life), the newest
+  stable Python from a live lookup, and the pin disagreements (ruff targets py37, CI never tests 3.8, the image is
+  3.11). It splits findings into what 3.8 already allows (math.prod) and what needs a higher floor, and ties the speed
+  findings to docs/PERF.md: int.bit_count for bits.flag_weight (46 percent of the run), itertools.pairwise for
+  bits.runs, slots for the Posting dataclass. It shows restraint: Account must not get slots (it uses setattr and
+  __dict__), pair_up must not get zip(strict=True) (it truncates on purpose). It lists the replaceable dependencies
+  (tomli, pytz, async-timeout, dateutil for ISO parsing) and what breaks on newer versions (distutils in cli.py,
+  datetime.utcnow, asyncio.get_event_loop). It recommends a concrete floor and says the bump is cheap because this is
+  a deployed service, not a library. Nothing changes except the report file.
+context:
+  scaffold_script: place-files.sh

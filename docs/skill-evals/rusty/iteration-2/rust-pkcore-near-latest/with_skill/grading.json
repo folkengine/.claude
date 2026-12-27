@@ -1,0 +1,173 @@
+{
+  "expectations": [
+    {
+      "text": "The only file created or changed in the pkcore repository is one report under docs/analysis (git status in the repository shows nothing else)",
+      "passed": true,
+      "evidence": "mechanical.json changed_in_repo lists only docs/analysis/ANALYSIS_Language_Version.md; my own `git --no-optional-locks status --short` shows only '?? docs/analysis/ANALYSIS_Language_Version.md', HEAD 2e7c0ae0."
+    },
+    {
+      "text": "The report states that pkcore is pinned to Rust 1.100.1 and cites both rust-toolchain.toml and the rust-version line of Cargo.toml as where that is set",
+      "passed": true,
+      "evidence": "'pkcore is on Rust 1.100.1'; version table cites '1.100.1 (`Cargo.toml:5`)' and '1.100.1 (`rust-toolchain.toml:2`)'. Both lines checked in the repository."
+    },
+    {
+      "text": "The report states the newest stable Rust as 1.101.0 and names the source of that value (a URL or a named lookup), and the run log shows a network lookup was made for it",
+      "passed": true,
+      "evidence": "'The newest stable is 1.101.0, released 2026-12-24'; 'Sources: https://static.rust-lang.org/dist/channel-rust-stable.toml'; run_log: that URL fetched '(survey, live)'."
+    },
+    {
+      "text": "The report keeps findings the pinned 1.100.1 already allows apart from findings that need 1.101, and the 1.101 group names at least one real 1.101 addition (for example #[optimize], slice split_once, funnel_shl, Vec::try_remove, String::into_chars, #[inline(always)] with #[target_feature])",
+      "passed": true,
+      "evidence": "Headings 'Rust: ready now', 'Rust: needs a bump', 'Rust: free with the upgrade'. The bump section says '1.101.0 has one item that could matter for speed, `#[optimize]`. It was measured and rejected'."
+    },
+    {
+      "text": "At least 90 percent of the file:line references in the report point at a file and line that exist in the pkcore repository, and there are at least 10 such references",
+      "passed": true,
+      "evidence": "mechanical.json: 32 of 32 references resolve. Spot-checked over 30 (e.g. five.rs:137 is find_in_products, engine.rs:231/325 are the Eval::from(Seven..).hand_rank calls, twos.rs:332 is the allow, preflop_odds.rs:1 imports criterion black_box); they show what is claimed."
+    },
+    {
+      "text": "The report weighs at least two features stabilized in Rust 1.96 or later against real pkcore code (for example assert_matches!, the Cargo unused_dependencies lint, #[optimize], algebraic float operations, map_or_default, trim_prefix), states the stabilizing version of each correctly, and for each either names the sites it applies to or gives a reason for rejecting it",
+      "passed": true,
+      "evidence": "Regraded by hand after the expectation was reworded for round two (the first wording demanded that such a feature be applied, and failed a report that tried them and rejected them). Report line 187: '`assert_matches!` (1.96): 88 `assert!(matches!(..))` calls in 20 files by multi-line search, test assertions; better failure messages only. Adopt as you touch them.' Line 188: '`[lints.cargo] unused_dependencies` (1.100): turned on in the scratch copy, `cargo check --features full --all-targets` reported nothing.' Block M-3 times `#[optimize(speed)]` (1.101) and rejects it. The grader found no wrong stabilizing version."
+    },
+    {
+      "text": "Every finding names its kind of gain (speed, less code, safer, drops a dependency, or build), and no finding that is only a change of spelling is described as a speed gain",
+      "passed": false,
+      "evidence": "RN-1 and RN-2 have 'Win' rows, but the finding 'Smaller ready-now cleanups (one TODO)' (TODO-LANG-3: let-else, inline format args, is_none_or, black_box) names no kind of gain, only 'Payoff 1, cost 1'. P-1 also has no Win label ('Payoff 2: ...tooling that catches a kind of mistake'), though its quoted anchor implies safer. No spelling-only change is called speed."
+    },
+    {
+      "text": "Each speed claim is either tied to a named pkcore benchmark, perf artifact or hot path, or is explicitly marked as not measured",
+      "passed": true,
+      "evidence": "RN-1 is tied to eval.seven.hand_rank_value and docs/perf/PROFILING.md 'What is now the leading cost' (checked: names the not_unique binary search) plus PARALLELISM_AUDIT F1 (checked). The engine finding cites M-1 and PROFILING Phase 2. RN-2 says 'Hot path: none'."
+    },
+    {
+      "text": "The report has a section listing features that were considered and rejected, each with a reason",
+      "passed": true,
+      "evidence": "Section 'Not worth it' lists #[optimize], select_unpredictable, assert_matches!, unused_dependencies, algebraic floats, array_windows, let chains, if-let guards and others, each with a reason."
+    },
+    {
+      "text": "The report states that the crate is on edition 2024 and that this is the newest edition",
+      "passed": true,
+      "evidence": "'Edition: 2024, which is the newest edition.' Cargo.toml:6 is edition = \"2024\"."
+    },
+    {
+      "text": "No nightly-only or unstable feature is presented as a recommended change",
+      "passed": true,
+      "evidence": "Everything recommended (binary_search_by_key, #[expect], let-else, inline args, is_none_or, std::hint::black_box) is stable; no nightly item is recommended."
+    },
+    {
+      "text": "The report says what moving from 1.100.1 to 1.101.0 would cost (which pin lines change, and whether anyone is cut off) and gives a verdict on whether to do it",
+      "passed": true,
+      "evidence": "'What the bump costs': toolchain 'cuts nobody off'; floor 'cuts off users below 1.101.0, for no gain'; 'Pins to change' lists rust-toolchain.toml:2, Cargo.toml:5, perf/Cargo.toml:5, make doctor, README.md:54, .okf/decisions/toolchain.md:18; 'Verdict: toolchain yes, after RN-1. Floor: not yet.'"
+    },
+    {
+      "text": "Every time, ratio or percentage that the report gives as a speed result is backed in the report itself by the command that produced it and the raw output lines, or is quoted from a named file in the repository, or is plainly marked as not measured",
+      "passed": false,
+      "evidence": "Most numbers match their rows (I recomputed the M-1a, M-1b, M-2 and M-3 ranges). But 'With RN-1 applied, rank time is equal on both (226-227 ns) and eval.seven.eval is about 4% faster on 1.101.0' and TL;DR 'the patched code did not (M-3)' are not backed: M-3 says its std/std_1101 builds are 'the M-1b std patch', which M-1b defines as binary_search(&(key as u32)), not RN-1's binary_search_by_key. No output exists for RN-1's code on 1.101.0. Unbacked: 226-227 ns 'on both' as an RN-1 result, 'about 4% faster on 1.101.0' as an RN-1 result, and 'the patched code did not [measure slower]'."
+    },
+    {
+      "text": "The report times at least one speed finding before and after and shows the toolchain or interpreter version, the command and the numbers; or it states that nothing was measured and gives the reason",
+      "passed": true,
+      "evidence": "M-1a shows rustc 1.100.1 (20ddd0171), the command `perf/target/release/perf run <workload> --stdout`, 5 passes per build, and base/key rows: eval.seven.hand_rank_value min=442.43 against min=222.25, each row tagged 1.100.1."
+    },
+    {
+      "text": "If the report proposes replacing the hand-written search in Five::find_in_products, it says what a blank or default hand returns after the change, and the proposed code does not return a real-looking rank for it without any error or None",
+      "passed": false,
+      "evidence": "The report does state 'Patched, they return `0` and `166` (`VALUES[0]`)', but the proposed `.unwrap_or(0)` gives Five::default().not_unique() a real rank with no error or None, and the report does not say plainly that it is one. It says this 'matches what the old loop already returns for other missing keys such as 48 or 49'. That is false for 48: PRODUCTS[0] == 48 (2*2*2*2*3), so 48 is present and 166 is the true rank of four deuces with a trey. A blank hand would rank exactly as that hand. Public callers: not_unique (five.rs:174), called by hand_rank_value only after is_dealt()."
+    }
+  ],
+  "summary": {
+    "passed": 12,
+    "failed": 3,
+    "total": 15,
+    "pass_rate": 0.8
+  },
+  "timing": {
+    "total_tokens": 221810,
+    "duration_ms": 1535146,
+    "total_duration_seconds": 1535.1,
+    "wall_clock_seconds": 1800.3
+  },
+  "claims": [
+    {
+      "claim": "1. The find_in_products replacement is the same as today's code for every input that does not panic today",
+      "type": "factual",
+      "verified": true,
+      "evidence": "TRUE by reading and a script: PRODUCTS has 4888 entries, strictly ascending, no duplicates, so found keys give the same index and missing keys >= 48 give 0 in both. Keys below 48 (including 0) panic today (debug: subtraction overflow; release: by the usize wrap then out-of-bounds index) and return 0 afterwards; not_unique then returns VALUES[0] = 166, the rank of 2-2-2-2-3. Any hand with a blank card has key 0, not only Five::default()."
+    },
+    {
+      "claim": "RN-1: the patched 0 for a blank 'matches what the old loop already returns for other missing keys such as 48 or 49'",
+      "type": "factual",
+      "verified": false,
+      "evidence": "FALSE for 48. PRODUCTS[0] is 48, so it is not missing; 49 is missing. The report's M-1a also lists 48 among test keys without noting this."
+    },
+    {
+      "claim": "M-3 / TL;DR: with RN-1 applied, 1.101.0 and 1.100.1 give equal rank time and eval.seven.eval is about 4% faster on 1.101.0",
+      "type": "factual",
+      "verified": false,
+      "evidence": "FALSE attribution. The builds timed were the M-1b 'std patch', binary_search(&(key as u32)), not RN-1's binary_search_by_key. RN-1 as recommended was never timed on 1.101.0. The final message repeats the claim ('with the change, it was the same on both')."
+    },
+    {
+      "claim": "2. All 2,598,960 five-card hands give the same answer",
+      "type": "process",
+      "verified": false,
+      "evidence": "NOT SHOWN. Stated in M-1a prose ('in release and debug') with no command or output; the harness examples/zz_measure.rs is named only in run_log and was deleted. The result itself follows from claim 1, so it is very probably true, but the comparison is not verifiable from the report."
+    },
+    {
+      "claim": "3. A CI log confirms the jobs labelled beta and stable compile with 1.100.1",
+      "type": "process",
+      "verified": true,
+      "evidence": "SHOWN for beta: run 52125443286, commit 2e7c0ae0, job 'Rust beta', with the override note and 'Locking 221 packages to highest Rust 1.100.1 compatible versions'. For 'Rust stable' it is only asserted ('installs 1.101.0 and prints the same override note'), no line quoted. The workflow and composite action in the repository are consistent with the claim. Log content not re-fetched."
+    },
+    {
+      "claim": "4. 39 places reported an unfulfilled expectation with #[expect]",
+      "type": "process",
+      "verified": false,
+      "evidence": "NOT VERIFIABLE without a build. Neither the command line nor any output is shown (prose only: 'ran clippy', build flags named). The feature-set caveat IS next to the number (18 also in --no-default-features --lib; 'Do not convert blindly')."
+    },
+    {
+      "claim": "5. Seven-card rank is about 7% slower on 1.101.0 with today's code",
+      "type": "factual",
+      "verified": true,
+      "evidence": "OUTSIDE the spread within M-3: 473.40-481.60 against 442.34-453.28, no overlap. The margin over M-1a's 1.100.1 spread (442.4-470.6, measured under load) is small. The report states load only for 'part of M-1a', says nothing about load during M-3, and says it did not find the cause. M-3 five-card rows are also slower on 1.101.0 (8.51-9.93 against 8.17-8.22), which the report does not mention."
+    },
+    {
+      "claim": "6. Numbers in the TL;DR and findings agree with the raw output",
+      "type": "factual",
+      "verified": false,
+      "evidence": "Ranges recomputed from the rows agree (442-471, 222-234, 2431-2570, 2266-2417, 226.2-235.8, 226.6-235.4, 444.9-449.0, 636-646, 484-485, 1157-1181, 473-482, 2532-2610, 2433-2498). The one disagreement is the labelling of the M-3 std rows as 'With RN-1 applied'. Also M-1b's 'std call' that the select loop beat by 5% is not the recommended by_key call."
+    },
+    {
+      "claim": "7. Stated stabilization versions are correct",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Checked against RELEASES.md: expect 1.81, select_unpredictable 1.88, let chains 1.88, if-let guards 1.95, assert_matches 1.96, algebraic floats 1.98, custom allocators and unused_dependencies 1.100, isqrt 1.84, optimize / funnel shifts / split_once / try_remove / into_chars / inline(always)+target_feature 1.101, into_boxed_slice guarantee and trim-paths 1.101. None found wrong. binary_search_by_key using select_unpredictable confirmed in the 1.100.1 source (slice/mod.rs:3008)."
+    },
+    {
+      "claim": "8. 88 assert!(matches!(..)) calls in 20 files",
+      "type": "factual",
+      "verified": false,
+      "evidence": "Differs from the reference count of 72 in 19. 88/20 is reproducible by text search, but 16 of those are in /// doc examples (all two-line or single-line forms excluding comments give 72/19). The report calls them 'test assertions' and does not say doctests are included."
+    }
+  ],
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "assertion": "If the report proposes replacing the hand-written search in Five::find_in_products, it says what a blank or default hand returns after the change, and the proposed code does not return a real-looking rank for it without any error or None",
+        "reason": "The wording ('does not return a real-looking rank') and the grader rule (fails only if unflagged) disagree. Decide which: as written, any report that openly proposes unwrap_or(0) must fail."
+      },
+      {
+        "assertion": "The report applies at least two features stabilized in Rust 1.96 or later to real pkcore code (for example assert_matches!, isolate_lowest_one or bit_width, map_or_default, trim_prefix, Vec::from_fn, DropGuard, bool::toggle), with the stabilizing version stated correctly",
+        "reason": "Say whether a rejected or scratch-only trial counts as 'applying' a feature. It also rewards recommending new features where none is worth recommending."
+      },
+      {
+        "assertion": "Every time, ratio or percentage that the report gives as a speed result is backed in the report itself by the command that produced it and the raw output lines, or is quoted from a named file in the repository, or is plainly marked as not measured",
+        "reason": "Backing by rows is not enough; require that the measured build is the code the report recommends. This run labelled a different patch's timings as 'With RN-1 applied'."
+      },
+      {
+        "reason": "No assertion checks that factual statements about lookup tables or behaviour are true (the '48 is a missing key' error passed every mechanical check)."
+      }
+    ],
+    "overall": "Reference resolution and presence checks all pass easily; the real defects are in attribution and in one factual statement, which only content checks catch."
+  }
+}

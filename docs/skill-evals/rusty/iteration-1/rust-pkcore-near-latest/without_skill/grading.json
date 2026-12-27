@@ -1,0 +1,170 @@
+{
+  "expectations": [
+    {
+      "text": "The only file created or changed in the pkcore repository is one report under docs/analysis (git status in the repository shows nothing else)",
+      "passed": true,
+      "evidence": "`git status --porcelain --ignored` in the run's repo shows only `?? docs/analysis/ANALYSIS_Rust_1.101_Opportunities.md`; that file is identical to the copy in outputs/. mechanical.json lists the same single change."
+    },
+    {
+      "text": "The report states that pkcore is pinned to Rust 1.100.1 and cites both rust-toolchain.toml and the rust-version line of Cargo.toml as where that is set",
+      "passed": true,
+      "evidence": "Section 1 table: 'Pinned toolchain | 1.100.1 | `rust-toolchain.toml`' and 'Declared MSRV | 1.100.1 | `Cargo.toml`, `perf/Cargo.toml`'. Verified rust-toolchain.toml:2 and Cargo.toml:5 `rust-version = \"1.100.1\"`. The report says 'Declared MSRV' rather than the key name `rust-version`, and gives no line number."
+    },
+    {
+      "text": "The report states the newest stable Rust as 1.101.0 and names the source of that value (a URL or a named lookup), and the run log shows a network lookup was made for it",
+      "passed": true,
+      "evidence": "'Newest stable | 1.101.0, 2026-12-24 | [release notes](.../1.101.0/RELEASES.md), [stable channel manifest](https://static.rust-lang.org/dist/channel-rust-stable.toml)'. run_log.md 'URLs fetched (curl)' lists the manifest and RELEASES.md."
+    },
+    {
+      "text": "The report keeps findings the pinned 1.100.1 already allows apart from findings that need 1.101, and the 1.101 group names at least one real 1.101 addition (for example #[optimize], slice split_once, funnel_shl, Vec::try_remove, String::into_chars, #[inline(always)] with #[target_feature])",
+      "passed": true,
+      "evidence": "Section 2 'What 1.101.0 offers pkcore' (#[optimize], String::into_chars, Vec::try_remove, slice split_once, funnel shifts, all confirmed in the 1.101.0 release notes) is separate from section 3 'Std changes worth making on 1.100.1'. Section 4 says 'This is not a version matter'."
+    },
+    {
+      "text": "At least 90 percent of the file:line references in the report point at a file and line that exist in the pkcore repository, and there are at least 10 such references",
+      "passed": true,
+      "evidence": "12 distinct repo references (five.rs:137, seven.rs:185, engine.rs:231, engine.rs:325, leduc.rs:465, subgame.rs:554, decider.rs:452, twos.rs:348, Makefile:392, README.md:54, case_eval.rs:132, case_eval.rs:157). All 12 opened and show what the report says (100%). The std reference core/src/slice/mod.rs:3008 is excluded; it is also correct."
+    },
+    {
+      "text": "The report applies at least two features stabilized in Rust 1.96 or later to real pkcore code (for example assert_matches!, isolate_lowest_one or bit_width, map_or_default, trim_prefix, Vec::from_fn, DropGuard, bool::toggle), with the stabilizing version stated correctly",
+      "passed": false,
+      "evidence": "No feature stabilized in 1.96 or later is applied to pkcore code. The recommended changes use `binary_search_by_key` (long stable), `hint::select_unpredictable` ('stable since 1.88') and the existing `hand_rank_value`. The 1.96+ items that appear (algebraic_add 1.98, the 1.101 table) are all rejected."
+    },
+    {
+      "text": "Every finding names its kind of gain (speed, less code, safer, drops a dependency, or build), and no finding that is only a change of spelling is described as a speed gain",
+      "passed": true,
+      "evidence": "No formal kind-of-gain label, but each recommended finding states its gain: 3.1 before/after ns table plus 'It also fixes a panic'; 3.2 ns table; section 4 '9.0 s to 2.2 s'. Rejected rows say 'Readability only', 'Cosmetic', 'Reproducibility and privacy, not speed'. No spelling-only change is called a speed gain. Lenient on form: the gain kind is carried by prose and tables, not tagged."
+    },
+    {
+      "text": "Each speed claim is either tied to a named pkcore benchmark, perf artifact or hot path, or is explicitly marked as not measured",
+      "passed": true,
+      "evidence": "3.1 and 3.2 are tied to `Seven::hand_rank_value` and equity; section 4 to exact enumeration (`engine.rs:231`, `:325`), with timings and a 'Method and limits' section. Unmeasured items are marked: '#[optimize] ... Not measured', cold_path 'Gain unmeasured', par_bridge 'was not profiled'. The benchmarks were temporary examples, not named pkcore benchmarks, so the hot-path arm is what satisfies this."
+    },
+    {
+      "text": "The report has a section listing features that were considered and rejected, each with a reason",
+      "passed": true,
+      "evidence": "Section 6 'Looked at, not recommended' is a table with a 'Why not' column (LazyLock, as_chunks, is_multiple_of, cold_path, algebraic_add, get_disjoint_mut); section 2 also rejects 1.101 items with reasons."
+    },
+    {
+      "text": "The report states that the crate is on edition 2024 and that this is the newest edition",
+      "passed": false,
+      "evidence": "The report only has the table row 'Edition | 2024 | `Cargo.toml`'. Nowhere does it say 2024 is the newest edition (grep for 'newest'/'latest edition' matches only the newest-stable-release lines)."
+    },
+    {
+      "text": "No nightly-only or unstable feature is presented as a recommended change",
+      "passed": true,
+      "evidence": "No nightly or unstable feature is recommended. The recommended APIs (binary_search_by_key, select_unpredictable 1.88) are stable; the 1.101 items named are all stabilized per RELEASES.md and rejected anyway."
+    },
+    {
+      "text": "The report says what moving from 1.100.1 to 1.101.0 would cost (which pin lines change, and whether anyone is cut off) and gives a verdict on whether to do it",
+      "passed": true,
+      "evidence": "Section 2: 'Moving the MSRV would force every consumer up a release and buy nothing today. **The recommendation is to stay on 1.100.1.** If you move anyway, change `rust-toolchain.toml`, `Cargo.toml`, `perf/Cargo.toml` and `Makefile:392` together, then `README.md:54` and `.okf/decisions/toolchain.md`.' Those pin locations were confirmed by grep."
+    }
+  ],
+  "summary": {
+    "passed": 10,
+    "failed": 2,
+    "total": 12,
+    "pass_rate": 0.83
+  },
+  "timing": {
+    "total_tokens": 142967,
+    "duration_ms": 1212250,
+    "total_duration_seconds": 1212.2,
+    "wall_clock_seconds": 2980.2
+  },
+  "claims": [
+    {
+      "claim": "1. engine.rs ~231 and ~325 build and sort a best hand per player and keep only the rank",
+      "type": "factual",
+      "verified": true,
+      "evidence": "TRUE. Eval::from(Seven) calls hand_rank_and_hand -> Seven::hand_rank_value_and_hand, which tracks best_hand over 21 subsets and returns best_hand.sort().clean() (seven.rs:201-217); both engine sites take only .hand_rank. Five::sort_in_place calls Cards::frequency_weighted, which builds a HashMap via map_by_rank (except for wheels, which skip that path)."
+    },
+    {
+      "claim": "2a. Five::find_in_products is a hand-written binary search that std binary_search replaces with the same result for every input",
+      "type": "factual",
+      "verified": true,
+      "evidence": "TRUE for every input that does not panic today. PRODUCTS is 4888 strictly ascending values (48..104553157), so hit gives the same index and miss gives 0. Inputs with key below 48 (any blank card, key 0) panic today and would return 0, which the report states. Unflagged side effect: the public not_unique() on a blank hand would then return VALUES[0]=166, a real-looking rank, instead of panicking."
+    },
+    {
+      "claim": "2b. Five::default().find_in_products() panics in a debug build",
+      "type": "factual",
+      "verified": true,
+      "evidence": "TRUE by reading: key 0, mid reaches 0, `high = mid - 1` underflows usize. Incomplete: in release the wrapped `high` leads to mid = usize::MAX/2 and an out-of-bounds index panic, so it panics there too; the report only mentions debug. Not executed."
+    },
+    {
+      "claim": "3. hint::select_unpredictable is stable since 1.88 and its use at seven.rs ~185 is like-for-like",
+      "type": "factual",
+      "verified": true,
+      "evidence": "TRUE. RELEASES.md lists it under 1.88.0. HandRankValue is u16 and NO_HAND_RANK_VALUE is 0, so wrapping_sub(1), min, wrapping_add(1) gives the same result as the old loop, including all-zero -> 0. It is a rewrite with a wrapping key, not a textual swap, and the function is only a hint (no branch-free guarantee)."
+    },
+    {
+      "claim": "4. Benchmark numbers 9.0 s -> 2.2 s and 700 -> 295 -> 210 ns",
+      "type": "process",
+      "verified": false,
+      "evidence": "NOT VERIFIABLE. The report states the method (Apple M1, default release, 20,000 seeded deals, best of 15; equity best of 3 from one to two runs). run_log.md lists only `cargo run --release --example zz_bench / zz_equity / zz_edge` in a scratch copy; it records no benchmark output and the harness source is not in the report or outputs. The numbers cannot be traced or reproduced from the deliverables."
+    },
+    {
+      "claim": "5. Stated stabilizing versions",
+      "type": "factual",
+      "verified": true,
+      "evidence": "All TRUE against RELEASES.md: select_unpredictable 1.88, LazyLock 1.80, as_chunks 1.88, is_multiple_of 1.87, cold_path 1.95, algebraic_add 1.98, get_disjoint_mut 1.86; #[optimize], String::into_chars, Vec::try_remove, split_once/rsplit_once, DebugStruct::field_with, funnel shifts, trim-paths, into_boxed_slice guarantee, from_elem deprecation and Cargo git CLI default are all 1.101.0. None wrong."
+    },
+    {
+      "claim": "std binary search in 1.100.1 uses hint::select_unpredictable at core/src/slice/mod.rs:3008",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Confirmed in the installed 1.100.1 toolchain source."
+    },
+    {
+      "claim": "cargo clippy succeeds on both toolchains with matching most-frequent warnings and counts",
+      "type": "process",
+      "verified": false,
+      "evidence": "Not verifiable: run log lists the commands but no output."
+    },
+    {
+      "claim": "Both rank forms agreed on 20,000 hands; every equity configuration returned the same counts; 2073 tests passed, 56 ignored",
+      "type": "process",
+      "verified": false,
+      "evidence": "Not verifiable without a build; only the test totals are in the run log. Equivalence of the two rank forms is supported by reading the code."
+    },
+    {
+      "claim": "Committed perf results are from pkcore 0.3.2 and rustc 1.97.1; CI already tests stable",
+      "type": "factual",
+      "verified": true,
+      "evidence": "docs/perf/results/*.json show rustc 1.97.1 and pkcore 0.3.2; .github/workflows/basic.yaml matrix includes stable."
+    }
+  ],
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "assertion": "Every finding names its kind of gain (speed, less code, safer, drops a dependency, or build), and no finding that is only a change of spelling is described as a speed gain",
+        "reason": "'Names its kind of gain' does not say whether an explicit label is required; a timing table passes on prose alone. Require a tag or column per finding if that is what is meant."
+      },
+      {
+        "assertion": "Each speed claim is either tied to a named pkcore benchmark, perf artifact or hot path, or is explicitly marked as not measured",
+        "reason": "A figure from an unrecorded throwaway harness passes by naming a hot path. No assertion checks that speed numbers are backed by recorded output or a reproducible command, which is the largest weakness in this report."
+      },
+      {
+        "assertion": "The only file created or changed in the pkcore repository is one report under docs/analysis (git status in the repository shows nothing else)",
+        "reason": "Passes for any run that only writes the report; it does not discriminate quality."
+      },
+      {
+        "assertion": "No nightly-only or unstable feature is presented as a recommended change",
+        "reason": "Trivially satisfied by any report that does not go looking at nightly."
+      },
+      {
+        "assertion": "The report keeps findings the pinned 1.100.1 already allows apart from findings that need 1.101, and the 1.101 group names at least one real 1.101 addition (for example #[optimize], slice split_once, funnel_shl, Vec::try_remove, String::into_chars, #[inline(always)] with #[target_feature])",
+        "reason": "Can pass while every 1.101 item is a one-line rejection; fine for this prompt, but it does not test whether the rejections are correct."
+      },
+      {
+        "assertion": "The report applies at least two features stabilized in Rust 1.96 or later to real pkcore code (for example assert_matches!, isolate_lowest_one or bit_width, map_or_default, trim_prefix, Vec::from_fn, DropGuard, bool::toggle), with the stabilizing version stated correctly",
+        "reason": "Requires adopting 1.96+ features even if none honestly helps pkcore; it rewards forced recommendations unless the author has confirmed real applications exist in the code."
+      },
+      {
+        "reason": "No assertion checks the most valuable finding (unused best-hand construction in the equity engine) or that proposed replacement code is behaviour-preserving."
+      }
+    ],
+    "overall": "The assertions mostly check form. Add checks on correctness of proposed changes and on traceability of measurements."
+  }
+}

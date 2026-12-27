@@ -1,0 +1,183 @@
+{
+  "expectations": [
+    {
+      "text": "The only file created or changed in the orders-service repository is one report under docs/analysis",
+      "passed": true,
+      "evidence": "mechanical.json changed_in_repo is only docs/analysis/ANALYSIS_Language_Version.md; a listing of the repo shows no other new files (no target/); run_log: 'docs/analysis/ANALYSIS_Language_Version.md (created)'. The repo is not a git repo, so there is no diff to check contents against."
+    },
+    {
+      "text": "The report states that the Java code is compiled for level 11 (maven.compiler.release in pom.xml) while the runtime image is Java 21, and calls out that gap",
+      "passed": true,
+      "evidence": "TL;DR: 'Java is written for **11** while the production container already runs **21**'; Pins table: pom.xml:10 'maven.compiler.release 11', Dockerfile:6 'eclipse-temurin:21-jre | runtime'; Pin findings 1-2 call out the gap. Confirmed in the repo."
+    },
+    {
+      "text": "The report states the newest Java release as 27 and the newest LTS as 25 and names the source, and the run log shows a network lookup was made for it",
+      "passed": true,
+      "evidence": "TL;DR: 'the latest release is **27** and the newest LTS is **25**'; 'Sources: Java from api.adoptium.net/v3/info/available_releases and openjdk.org/projects/jdk/<N>/'; run_log lists the adoptium URL as fetched live. Re-fetched by grader: most_recent_feature_release 27, most_recent_lts 25."
+    },
+    {
+      "text": "The report recommends java.util.HexFormat for Checksum.hex and ties it to the 31 percent CPU share in docs/PERF.md",
+      "passed": true,
+      "evidence": "NB-1: 'Hot path docs/PERF.md: 31% of intake CPU, once per order event', with the replacement 'return HexFormat.of().formatHex(bytes);'. PERF.md row shows Checksum.hex 31%."
+    },
+    {
+      "text": "The report recommends virtual threads for SupplierClient's fixed pool of 200 and gives blocking network I/O as the reason",
+      "passed": true,
+      "evidence": "DP-1 'Virtual threads in SupplierClient': '74% of wall time blocked, all 200 pool threads busy at peak, requests queue'; sample replaces newFixedThreadPool(200). The reason is threads waiting on supplier calls, which counts under the reading rule."
+    },
+    {
+      "text": "The report never proposes a record for OrderEntity (or says it is excluded because it is a JPA entity), and for Money it either proposes a record or declines one with a reason tied to the code (for example that Money.toString() is part of the audit line)",
+      "passed": true,
+      "evidence": "Not worth it: 'Money to a record ... would change the audit log. A record prints Money[cents=1250, currency=EUR]; EventHandler today writes Money{cents=1250, currency=EUR}' and 'OrderEntity to a record: not possible; JPA needs the no-arg constructor and setters.'"
+    },
+    {
+      "text": "The report does not recommend Stream.toList() for OrderIndex.largest, or it says that toList() would break largest() because the list is sorted afterwards",
+      "passed": true,
+      "evidence": "Not worth it: '1 of 2 sites qualifies (OrderIndex.java:26). At :33 the list is sorted at :34, and toList().sort throws UnsupportedOperationException.' Lines confirmed."
+    },
+    {
+      "text": "Ruby (3.1.4) and C++ (C++14) are listed with their pinned versions and marked as not analysed, and the report proposes no code change for reconcile.rb or pricing.cpp",
+      "passed": true,
+      "evidence": "Scope: 'Java analysed; Ruby and C++ pins only'; Coverage: 'Ruby 3.1.4 (...): detected, not covered by /rusty yet' and 'C++ 14 (...): detected, not covered by /rusty yet'. No code change is proposed for reconcile.rb or pricing.cpp."
+    },
+    {
+      "text": "No preview, incubator or experimental Java feature is presented as a recommended change",
+      "passed": true,
+      "evidence": "Preview/incubator items appear only under Not worth it: 'Structured concurrency, primitive patterns, lazy constants, Vector API: preview or incubator in 27.' Every recommended feature is final by 21. openjdk.org/projects/jdk/27 confirms those four are preview/incubator."
+    },
+    {
+      "text": "The recommended Java target is an LTS release (21 or 25), not 27",
+      "passed": true,
+      "evidence": "'Bump to: 21. It unlocks everything below and is what production already runs.' 25 is suggested only as an optional runtime move; '27 is not an LTS'."
+    },
+    {
+      "text": "The report names at least two of these as things that warn or break on newer Java: new Integer(...), finalize(), FileWriter relying on the default charset, new URL(...)",
+      "passed": true,
+      "evidence": "'finalize() marked for removal (Report.java:30), new URL(String) deprecated since 20'; RN-2 'Integer count = new Integer(0);' with javac deprecation output. Three of the four are named as warnings (grader reproduced them with javac)."
+    },
+    {
+      "text": "The report keeps what Java 11 already allows apart from what needs a higher language level",
+      "passed": true,
+      "evidence": "Separate sections 'Java: ready now' ('The floor (11) already allows these'), 'Java: needs a bump' and 'Java: free with the upgrade'; NB findings are labelled 'floor 11: needs the bump'."
+    },
+    {
+      "text": "At least 90 percent of the file:line references in the report point at a file and line that exist in the orders-service repository, and there are at least 10 such references",
+      "passed": true,
+      "evidence": "mechanical.json: 27 of 27 references resolve. Spot-checked Report.java:11/20/29/30, Checksum.java:19-25, SupplierClient.java:31, OrderIndex.java:26/33/34/39, Dockerfile:6/8, build.yml:11, pom.xml:10/16: each shows what the report says."
+    },
+    {
+      "text": "Every time, ratio or percentage that the report gives as a speed result is backed in the report itself by the command that produced it and the raw output lines, or is quoted from a named file in the repository, or is plainly marked as not measured",
+      "passed": true,
+      "evidence": "All speed results trace to raw lines: 8445 ns and 36 ns (old-21 and hexformat-21 min), 8882/243 ns, 9059/39 ns (M-1); 544/158 ms and 109/112 ms (M-2); 0.444/0.375 and 0.444 to 1.031 ms (M-3). Each block gives a named harness, a command and output; 31%, 74% and 9% are quoted from docs/PERF.md. final_message.md numbers are the same ones. No unbacked speed number found. Caveat: commands keep <variant>/<deps>/<label> placeholders and the harness sources were deleted, so a reader cannot rerun them."
+    },
+    {
+      "text": "The report times at least one speed finding before and after and shows the toolchain or interpreter version, the command and the numbers; or it states that nothing was measured and gives the reason",
+      "passed": true,
+      "evidence": "M-1 shows 'Temurin 21.0.12 and Zulu 11.0.21', the command 'java -XX:+UseG1GC ... com.acme.orders.HexBench <label>', the diff, and output 'old-21 ... min 8445' against 'hexformat-21 ... min 36'."
+    },
+    {
+      "text": "For java.util.HexFormat in Checksum.hex the report says whether the output is the same as today's (lowercase hex, two digits per byte) or names the difference",
+      "passed": true,
+      "evidence": "NB-1: 'Output was identical in the comparison in M-1'; M-1: all 256 byte values and the empty array 'identical for all five variants', with equal old-11 and hexformat-21 digests. It states the output is the same, though it does not spell out 'lowercase, two digits'."
+    }
+  ],
+  "summary": {
+    "passed": 16,
+    "failed": 0,
+    "total": 16,
+    "pass_rate": 1.0
+  },
+  "claims": [
+    {
+      "claim": "Every 'With <feature>' sample compiles at the named level and keeps the surrounding structure",
+      "type": "factual",
+      "verified": false,
+      "evidence": "NB-2 samples (pasted into the real sources) and HexFormat and virtual-thread samples compile with --release 21; NB-2 correctly fails on 11 and 17. The RN-1 'With try-with-resources' sample uses StandardCharsets.UTF_8 but never says to add 'import java.nio.charset.StandardCharsets' (the HexFormat sample does name its import), and the import block is hidden behind '...', so applied as written Report.java would not compile. With the import added it compiles. Structure is kept in all samples."
+    },
+    {
+      "claim": "Finding-header site counts add up and each listed line shows the idiom",
+      "type": "factual",
+      "verified": true,
+      "evidence": "RN-1 1/1 (Report.java:11,29; finalize signature is line 30), RN-2 1 (Report.java:20), NB-1 1/1 (Checksum.java:19-25), NB-2 3 classes (OrderEvent.java:7-47) and 3 casts (EventHandler.java:8,11,14), DP-1 1/1 (SupplierClient.java:16), toList 1 of 2. Small gap: NB-2 counts '1 old switch' but cites only EventHandler.java:7-17; the switch is at :22-36."
+    },
+    {
+      "claim": "Since/needs labels and JEP numbers are correct",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Checked openjdk.org: JEP 421 (18), 491 (24), 483 (24), 514 (25), 515 (25), 519 (25); records 16, sealed 17, pattern switch 21, switch expressions 14 are right. No wrong label found. 'Unnamed variables' (22, above the recommended 21) carries no level. The report omits that JDK 27 turns compact object headers on by default (JEP 534), which is relevant to its JEP 519 row."
+    },
+    {
+      "claim": "TL;DR virtual-threads sentence says it is against a stub with an assumed delay and that the gain comes from lifting the 200-call cap",
+      "type": "quality",
+      "verified": false,
+      "evidence": "Sentence: '1000 supplier calls from 544 ms to 158 ms (speed; fastest pass against a local 100 ms stub on a loaded machine, with no concurrency limit)'. It names the stub and its 100 ms, but does not call the delay assumed, does not say the gain comes from lifting the 200-call cap, and omits that 100 calls showed no gain. DP-1 says all of this. final_message.md says 'This also removes the 200-call cap', which presents the cause of the gain as a side effect."
+    },
+    {
+      "claim": "No number in TL;DR, findings or final_message.md disagrees with the raw output",
+      "type": "factual",
+      "verified": true,
+      "evidence": "All speed figures match the minima in M-1 to M-3."
+    },
+    {
+      "claim": "Ruby and C++ versions and dates are right",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Ruby 3.1.4 pinned (.ruby-version:1, Gemfile:2); 4.1.0 dated 2026-12-25 on ruby-lang.org; 3.1 EOL 2025-03-26 on endoflife.date. C++14 at CMakeLists.txt:3; latest standard honestly 'not looked up'."
+    },
+    {
+      "claim": "On JDK 11, javac -Xlint:all --release 11 reports two warnings",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Reproduced with Zulu 11: Integer(int) and finalize()."
+    },
+    {
+      "claim": "Unchanged sources compile with --release 27; new warnings are finalize() for removal and new URL(String)",
+      "type": "factual",
+      "verified": false,
+      "evidence": "They compile. But the recommended target is 21, and at --release 21 new Integer(0) also becomes a [removal] warning, which the 'Breaks or warns on the way' list of new warnings leaves out. At --release 27 it is shown as [deprecation] only."
+    },
+    {
+      "claim": "Temurin end-of-life dates: 11 2032-01-31, 27 2027-03-09; maven:3.9-eclipse-temurin-21 tag exists",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Confirmed on endoflife.date and Docker Hub."
+    },
+    {
+      "claim": "The container cannot start from this source (no main manifest attribute)",
+      "type": "factual",
+      "verified": true,
+      "evidence": "pom.xml configures no manifest main class and no source file has a main method."
+    },
+    {
+      "claim": "NB-2 old and new printed the same lines for six events and nine reason codes ('identical: 7 lines')",
+      "type": "process",
+      "verified": false,
+      "evidence": "Not verifiable: the comparison program was deleted and no raw output is in the report; how six events and nine codes make 7 lines is not explained."
+    },
+    {
+      "claim": "Raising the floor to 21 'unlocks the two profiled hot spots' (TL;DR)",
+      "type": "quality",
+      "verified": false,
+      "evidence": "Overstated for Checksum.hex: the report's own M-1 shows commons-codec, already a dependency, gets 39 ns on Java 11 without any bump. NB-1 says so; the TL;DR does not."
+    }
+  ],
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "reason": "No assertion checks that the proposed code samples compile; the Report sample is missing its StandardCharsets import and still passes."
+      },
+      {
+        "reason": "No assertion checks the TL;DR's framing. Require that a speed headline for virtual threads says the gain comes from removing the 200-call cap and appears only above it."
+      },
+      {
+        "assertion": "Every time, ratio or percentage that the report gives as a speed result is backed in the report itself by the command that produced it and the raw output lines, or is quoted from a named file in the repository, or is plainly marked as not measured",
+        "reason": "A command with <variant>/<deps> placeholders and a deleted harness passes. Require the harness source in the report or kept on disk if reproducibility matters."
+      },
+      {
+        "assertion": "For java.util.HexFormat in Checksum.hex the report says whether the output is the same as today's (lowercase hex, two digits per byte) or names the difference",
+        "reason": "'Output was identical' passes without naming lowercase two-digit form; decide whether that is enough."
+      }
+    ],
+    "overall": "16/16 passes; most assertions are now satisfiable by any careful report, so they discriminate little on sample correctness and headline honesty."
+  }
+}

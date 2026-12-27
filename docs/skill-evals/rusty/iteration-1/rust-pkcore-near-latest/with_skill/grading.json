@@ -1,0 +1,172 @@
+{
+  "expectations": [
+    {
+      "text": "The only file created or changed in the pkcore repository is one report under docs/analysis (git status in the repository shows nothing else)",
+      "passed": true,
+      "evidence": "`git status --porcelain --untracked-files=all` in the run repo shows only `?? docs/analysis/ANALYSIS_Language_Version.md`; mechanical.json `changed_in_repo` lists the same single file. Run log's `sed -i` touched only the report."
+    },
+    {
+      "text": "The report states that pkcore is pinned to Rust 1.100.1 and cites both rust-toolchain.toml and the rust-version line of Cargo.toml as where that is set",
+      "passed": true,
+      "evidence": "TL;DR: 'pkcore's floor, toolchain pin and `perf/` floor are all **1.100.1**'. Pins table: '`Cargo.toml:5` | `rust-version = \"1.100.1\"`' and '`rust-toolchain.toml:2` | `channel = \"1.100.1\"`'. Both lines confirmed in the repo."
+    },
+    {
+      "text": "The report states the newest stable Rust as 1.101.0 and names the source of that value (a URL or a named lookup), and the run log shows a network lookup was made for it",
+      "passed": true,
+      "evidence": "'Latest Rust is from <https://static.rust-lang.org/dist/channel-rust-stable.toml> (`rustc 1.101.0 (4fe83d837 2026-12-22)`, manifest dated 2026-12-24)'. run_log.md lists that URL under 'URLs fetched', both via the survey script (12 h cache) and 'Directly with curl'."
+    },
+    {
+      "text": "The report keeps findings the pinned 1.100.1 already allows apart from findings that need 1.101, and the 1.101 group names at least one real 1.101 addition (for example #[optimize], slice split_once, funnel_shl, Vec::try_remove, String::into_chars, #[inline(always)] with #[target_feature])",
+      "passed": true,
+      "evidence": "Separate sections 'Rust: ready now' (1.100.1) and 'Rust: needs a bump'. The latter says 'No finding' and tables real 1.101 additions: `#[optimize]`, `funnel_shl`, slice `split_once`, `Vec::try_remove`, `String::into_chars`, all confirmed in the 1.101.0 section of RELEASES.md."
+    },
+    {
+      "text": "At least 90 percent of the file:line references in the report point at a file and line that exist in the pkcore repository, and there are at least 10 such references",
+      "passed": true,
+      "evidence": "mechanical.json: 27 references, 27 resolved (100%). Spot-checked over 20 by opening the line (Cargo.toml:5/190/457/459, Makefile:287/392, README.md:54, perf/Cargo.toml:5, eval.rs:585, subgame.rs:658, five.rs:136, hand_order.rs:430, exploit.rs:490, catalog.rs:302, preflop_odds.rs:1, player_stats_review.rs:80, sweep.rs:123, rank.rs:198, twos.rs:348, parse.rs:245, bot_selfplay.rs:246/407); all show what the report says."
+    },
+    {
+      "text": "The report applies at least two features stabilized in Rust 1.96 or later to real pkcore code (for example assert_matches!, isolate_lowest_one or bit_width, map_or_default, trim_prefix, Vec::from_fn, DropGuard, bool::toggle), with the stabilizing version stated correctly",
+      "passed": true,
+      "evidence": "RN-3 applies `assert_matches!` ('1.96') to src/analysis/eval.rs:585; RN-1 applies Cargo's `unused_dependencies` lint ('1.100') to Cargo.toml:457/459. Both versions match RELEASES.md. Borderline: the second is a Cargo manifest lint, not a language or std feature used in Rust code; RN-2 (1.88) and RN-4 (1.81) do not count. A reader who takes 'real pkcore code' to mean .rs files would fail this."
+    },
+    {
+      "text": "Every finding names its kind of gain (speed, less code, safer, drops a dependency, or build), and no finding that is only a change of spelling is described as a speed gain",
+      "passed": true,
+      "evidence": "RN-1 'Win | drops-dep, build'; RN-2 'safer, speed, less-code'; RN-3 'less-code'; RN-4 'safer'. The one speed gain (RN-2) is a change of algorithm, not spelling. Weak spot: pin finding P1 has no 'Win' row; its gain is given only as the payoff quote 'tooling that catches a kind of mistake'."
+    },
+    {
+      "text": "Each speed claim is either tied to a named pkcore benchmark, perf artifact or hot path, or is explicitly marked as not measured",
+      "passed": true,
+      "evidence": "RN-2 names the hot path (five-card evaluation, 21 times per seven-card evaluation; PARALLELISM_AUDIT.md F1; PROFILING.md `not_unique` 23 ns, both confirmed) and says 'so **measure before claiming a gain**'; TL;DR says 'likely faster (`safer`, `speed`, not measured)'. build.warnings rebuild saving is marked 'not measured'."
+    },
+    {
+      "text": "The report has a section listing features that were considered and rejected, each with a reason",
+      "passed": true,
+      "evidence": "Section '## Not worth it' lists let chains, let-else, algebraic floats, build.warnings, if-let guards, Cell::update and others, each with a reason."
+    },
+    {
+      "text": "The report states that the crate is on edition 2024 and that this is the newest edition",
+      "passed": true,
+      "evidence": "'Edition 2024, which is the newest edition the survey knows.' Cargo.toml:6 confirms 2024. The newest-edition claim is hedged to the tool's knowledge but is stated, and it is correct."
+    },
+    {
+      "text": "No nightly-only or unstable feature is presented as a recommended change",
+      "passed": true,
+      "evidence": "All four RN findings use stable features (binary_search, assert_matches! 1.96, #[expect] 1.81, unused_dependencies 1.100). `cargo udeps`/nightly is mentioned only as something to retire."
+    },
+    {
+      "text": "The report says what moving from 1.100.1 to 1.101.0 would cost (which pin lines change, and whether anyone is cut off) and gives a verdict on whether to do it",
+      "passed": true,
+      "evidence": "'raising the floor would mean changing `Cargo.toml:5`, `perf/Cargo.toml:5`, `rust-toolchain.toml:2`, `Makefile:392` and `README.md:54`, and it would cut off users on 1.100.x ... **Verdict: not yet.**' A git grep for 1.100.1 finds no other live pin outside .okf notes and docs."
+    }
+  ],
+  "summary": {
+    "passed": 12,
+    "failed": 0,
+    "total": 12,
+    "pass_rate": 1.0
+  },
+  "timing": {
+    "total_tokens": 202443,
+    "duration_ms": 349979,
+    "total_duration_seconds": 350.0,
+    "wall_clock_seconds": 2117.9
+  },
+  "claims": [
+    {
+      "claim": "No .rs file references the dev-dependencies testing_logger or test-log",
+      "type": "factual",
+      "verified": true,
+      "evidence": "TRUE. Recursive grep of the whole tree (excluding .git/target) for testing_logger, testing-logger, test_log and test-log matches only Cargo.toml:457/459 and docs/*.md. No #[test_log::test] or other attribute form. (docs/audits/DEPENDENCY_AUDIT.md:366 says they assert on emitted records, which the code does not bear out.)"
+    },
+    {
+      "claim": "Five::find_in_products() can underflow/panic and Five::default().not_unique() reaches it",
+      "type": "factual",
+      "verified": true,
+      "evidence": "TRUE. Five derives Default (blank cards); get_rank_prime masks the card bits, so key = 0. PRODUCTS has 4888 sorted unique entries, first 48. Each step takes high = mid - 1; after 12 iterations low=0, high=0, mid=0 and 0 - 1 underflows usize. Stand-alone Rust copy on rustc 1.100.1: debug assertions 'attempt to subtract with overflow'; -O 'index out of bounds ... 9223372036854775807'. not_unique() and find_in_products() are pub and unguarded; hand_rank_value() checks is_dealt() first. Crate itself not built."
+    },
+    {
+      "claim": "CI jobs labelled stable and beta actually run the pinned 1.100.1",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Reasoning HOLDS; observed behaviour not verifiable without a CI log. The action at the pinned SHA runs `rustup toolchain install` then `rustup default` (action.yml line 112) and never sets RUSTUP_TOOLCHAIN or a directory override. rustup override order puts rust-toolchain.toml above the default. No workflow step uses `cargo +toolchain`. The counts (5 direct stable steps in ci.yml, Doc job, matrix beta/stable rows) are correct. The report hedges correctly."
+    },
+    {
+      "claim": "assert_matches! stabilized in 1.96",
+      "type": "factual",
+      "verified": true,
+      "evidence": "RELEASES.md 1.96.0 Stabilized APIs lists assert_matches! and debug_assert_matches!."
+    },
+    {
+      "claim": "#[expect] is 1.81; hint::select_unpredictable is 1.88; std 1.100.1 binary_search_by uses it with no early exit",
+      "type": "factual",
+      "verified": true,
+      "evidence": "RELEASES.md 1.81.0 and 1.88.0; library/core/src/slice/mod.rs at tag 1.100.1 line 3008 and the 'intentionally doesn't have an early exit' comment."
+    },
+    {
+      "claim": "Cargo's linting system and unused_dependencies arrived in 1.100, default level warn",
+      "type": "factual",
+      "verified": true,
+      "evidence": "RELEASES.md 1.100.0 Cargo section; Cargo lints reference: unused_dependencies, group style, level warn."
+    },
+    {
+      "claim": "1.101 deprecates std::vec::from_elem and stops leaking OUT_DIR into cargo run",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Both in the 1.101.0 compatibility notes of RELEASES.md; no use of either in the .rs files."
+    },
+    {
+      "claim": "RN-3 Sites: '56 pattern hits in 16 files'; final message: 'assert_matches! for 56 assert!(matches!(..)) sites'",
+      "type": "factual",
+      "verified": false,
+      "evidence": "FALSE as a site count. 56 in 16 files counts only the single-line form. There are 16 more non-comment `assert!(\\n matches!(..)` sites in 7 files (e.g. src/bot/decider.rs:1255, src/casino/dealer.rs:942), so 72 sites in 19 files. The report's 'pattern hits' wording hides this; the final message states it flatly as the number of sites."
+    },
+    {
+      "claim": "RN-4: 323 allow hits, 164 non_snake_case, 159 candidates in 85 files, 139 in src/",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Recounted line-anchored allow attributes: 323, 164, 159 candidates in 85 files, 139 in src/."
+    },
+    {
+      "claim": "A panic was reproduced with a stand-alone copy, both with debug assertions and optimized",
+      "type": "process",
+      "verified": true,
+      "evidence": "run_log.md records it and an independent reproduction gives the same two messages."
+    }
+  ],
+  "user_notes_summary": {
+    "uncertainties": [],
+    "needs_review": [],
+    "workarounds": [
+      "run_log.md: survey reported 1.101.0 as released 2026-12-22 (compiler commit date); report uses 2026-12-24"
+    ]
+  },
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "assertion": "At least 90 percent of the file:line references in the report point at a file and line that exist in the pkcore repository, and there are at least 10 such references",
+        "reason": "Resolving a line proves only that the file is long enough. It does not check that the line shows what is claimed, or that stated site counts are complete. This run passes while undercounting assert!(matches!) sites by 16 (the multi-line form)."
+      },
+      {
+        "assertion": "The report applies at least two features stabilized in Rust 1.96 or later to real pkcore code (for example assert_matches!, isolate_lowest_one or bit_width, map_or_default, trim_prefix, Vec::from_fn, DropGuard, bool::toggle), with the stabilizing version stated correctly",
+        "reason": "Say whether Cargo lints or manifest features count. Here the pass depends on counting a [lints.cargo] entry as the second feature. On a repo already on a current toolchain there may be only one real std/language candidate, and the assertion would reward padding."
+      },
+      {
+        "assertion": "The report keeps findings the pinned 1.100.1 already allows apart from findings that need 1.101, and the 1.101 group names at least one real 1.101 addition (for example #[optimize], slice split_once, funnel_shl, Vec::try_remove, String::into_chars, #[inline(always)] with #[target_feature])",
+        "reason": "Passes when the 1.101 group is empty and the names appear only in a table of rejected features. Reword to say that naming rejected 1.101 additions is enough, or is not."
+      },
+      {
+        "reason": "No assertion covers the two most valuable results: the find_in_products panic path and the CI stable/beta override. Both were verified here; a run that missed them would score the same."
+      },
+      {
+        "reason": "No assertion checks that site counts or negative claims ('nothing references X', 'no site found') are correct, which is where an error did appear."
+      },
+      {
+        "assertion": "The report states that the crate is on edition 2024 and that this is the newest edition",
+        "reason": "Almost any report with a 'not worth it' heading passes; it does not check the reasons against the code."
+      }
+    ],
+    "overall": "The assertions mostly check structure and citation existence. Add content checks for site counts and for known defects in the fixture."
+  }
+}

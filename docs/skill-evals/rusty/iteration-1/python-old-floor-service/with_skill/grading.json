@@ -1,0 +1,142 @@
+{
+  "expectations": [
+    {
+      "text": "The only file created or changed in the ledgerd repository is one report under docs/analysis",
+      "passed": true,
+      "evidence": "mechanical.json: changed_in_repo is only 'docs/analysis/ANALYSIS_Language_Version.md'. The repo is not under git, so also checked file mtimes: every other file is 07:13:29, only the report is 07:22:09. Run log: 'nothing else changed'."
+    },
+    {
+      "text": "The report states that the declared floor is Python 3.8 and that 3.8 is past its end of life",
+      "passed": true,
+      "evidence": "TL;DR: 'ledgerd declares Python 3.8 (end of life 2024-10-07)'. Pin findings: 'The floor is past end of life.' Floor confirmed at pyproject.toml:5."
+    },
+    {
+      "text": "The report states the newest stable Python as 3.15 (a 3.15.x release) and names the source of that value, and the run log shows a network lookup was made for it",
+      "passed": true,
+      "evidence": "Version standing: '3.15.3 (2026-12-08; 3.15.0 on 2026-10-09)' and 'Source for \"latest\" and the end-of-life dates: <https://endoflife.date/api/python.json>'. Run log lists that URL under 'URLs fetched' and notes a live re-run. Grader's own fetch returns 3.15.3, 2026-12-08."
+    },
+    {
+      "text": "The report flags at least two of these three: ruff targets py37 while the floor is 3.8; CI tests 3.9 and 3.11 but never 3.8; the production image is python:3.11 while the floor is 3.8",
+      "passed": true,
+      "evidence": "All three flagged under Pin findings: 'Ruff targets 3.7 (pyproject.toml:22), below the floor'; 'The floor is never tested. CI's lowest version is 3.9'; 'The floor is three releases below production (Dockerfile:1)'."
+    },
+    {
+      "text": "The report recommends int.bit_count() for bits.flag_weight in src/ledgerd/bits.py and ties it to the 46 percent share recorded in docs/PERF.md",
+      "passed": true,
+      "evidence": "NB-1 'int.bit_count(): the largest stage', site src/ledgerd/bits.py:10, 'With: return flags.bit_count()', speed claim 'bits.flag_weight, 4.81 s of 10.45 s (46%), docs/PERF.md:7'. PERF.md:7 confirms 4.81 and 46%."
+    },
+    {
+      "text": "The report recommends slots for the Posting dataclass and states that Account must not get slots (or is excluded) because it sets attributes dynamically or reads __dict__",
+      "passed": true,
+      "evidence": "NB-2 recommends '@dataclass(slots=True)' on Posting and says 'Do not do this to Account (models.py:24-39): annotate uses setattr with unknown names and extras reads __dict__.' models.py:35 and :39 confirm."
+    },
+    {
+      "text": "The report does not recommend zip(strict=True) for bits.pair_up, or it says plainly that strict must not be applied there because the truncation is intended",
+      "passed": true,
+      "evidence": "Not worth it: 'zip(strict=True): would break pair_up (bits.py:34-37), which drops the feed's checksum row on purpose (tests/test_bits.py:12).'"
+    },
+    {
+      "text": "The report identifies the distutils import in src/ledgerd/cli.py as something that breaks on Python 3.12 or later",
+      "passed": true,
+      "evidence": "RN-2: 'distutils is removed in 3.12' and 'on 3.12 or later without setuptools installed every command fails, ledgerd version included' (cli.py:5, top-level import, confirmed)."
+    },
+    {
+      "text": "The report names at least three of these four replacements: tomli by tomllib, pytz by zoneinfo, async-timeout by asyncio.timeout, dateutil ISO parsing by datetime.fromisoformat",
+      "passed": true,
+      "evidence": "All four named: NB-3 'tomllib replaces tomli', NB-4 'zoneinfo replaces pytz', NB-5 'datetime.fromisoformat replaces python-dateutil', NB-6 'asyncio.timeout replaces async-timeout', each with a site."
+    },
+    {
+      "text": "The report keeps what already works on Python 3.8 (for example math.prod for bits.scale) apart from what needs a higher floor",
+      "passed": true,
+      "evidence": "Separate sections 'Python: ready now' ('The floor allows these today') and 'Python: needs a bump'; math.prod is marked '(allowed today)' under Not worth it, not mixed into the bump findings."
+    },
+    {
+      "text": "The report recommends one specific new floor version and says the bump is cheap because ledgerd is a deployed service that already runs on 3.11, not a library with outside users",
+      "passed": true,
+      "evidence": "'Bump to: requires-python = \">=3.11\"... production already runs it'; 'Who is cut off: nobody who deploys the image'; 'only the image is deployed and nobody installs ledgerd as a library'; TL;DR 'costs a few config lines'."
+    },
+    {
+      "text": "The report weighs at least two features or changes from Python 3.14 or 3.15 against real ledgerd code (for example lazy imports for the deferred imports in cli.py, frozendict for the MappingProxyType in config.py, sentinel for _MISSING, free threading for reconcile, the get_event_loop change, the UTF-8 default), states the version of each correctly, and for each either names the site it applies to or gives a reason for rejecting it",
+      "passed": true,
+      "evidence": "Regraded after the expectation was reworded (the first wording demanded that a 3.14/3.15 feature be applied, and failed a report that rejected them for sound reasons). Report line 388: '`frozendict` and `sentinel` (3.15): one site each, taste, and they would force the floor to 3.15.' Line 389: 'Lazy imports (3.15): `cli.py:20-22` already imports the slow modules inside the function.' Line 113/170: `fetch.py:23` get_event_loop() raises RuntimeError on 3.14. Line 55/172: `config.py:20` default encoding changes in 3.15 (PEP 686). Line 379: free-threaded build (official since 3.14) and InterpreterPoolExecutor weighed for reconcile."
+    },
+    {
+      "text": "At least 90 percent of the file:line references in the report point at a file and line that exist in the ledgerd repository, and there are at least 10 such references",
+      "passed": true,
+      "evidence": "mechanical.json: 41 file:line references, 41 resolve (100%); the grader spot-checked several and they show what the report says. 41 is more than the 10 now required."
+    }
+  ],
+  "summary": {
+    "passed": 13,
+    "failed": 0,
+    "total": 13,
+    "pass_rate": 1.0
+  },
+  "claims": [
+    {
+      "claim": "python-dateutil>=2.8 now resolves to 4.0.0 (2026-11-01) on 3.11, whose isoparse is stricter (e.g. 20200728121240, 2014- 4-21 raise ValueError)",
+      "type": "factual",
+      "verified": true,
+      "evidence": "PyPI JSON: latest 4.0.0, requires_python >=3.11, uploaded 2026-11-01. dateutil NEWS says the same about isoparse and gives those examples."
+    },
+    {
+      "claim": "frozenlist 1.8.0 has 3.14 wheels but no 3.15 wheel; aiohttp 3.14.5 needs 3.10+, has 3.15 wheels, and requires async-timeout only below 3.11",
+      "type": "factual",
+      "verified": true,
+      "evidence": "PyPI JSON: frozenlist 1.8.0 has 32 cp314 files, 0 cp315, 0 abi3. aiohttp 3.14.5 requires_python >=3.10, 41 cp315 files, marker python_version < \"3.11\"."
+    },
+    {
+      "claim": "bit_count spot check: 5 to 9 times faster on 3.11-3.13, about 2.5 times on 3.14 and 3.15",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Grader re-run with the same shape (2M 48-bit values): 3.11 7.85x, 3.13 5.26x, 3.14 2.49x, 3.15 1.63x. The 3.15 figure came out lower than 'about 2.5'; a single-constant microbenchmark gave 3.8x to 7.3x. Direction and rough size hold; exact ratios are machine-dependent."
+    },
+    {
+      "claim": "get_event_loop() warns on 3.12 and raises RuntimeError on 3.14; distutils removed in 3.12",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Python 3.14.11 raised RuntimeError locally; 'What's New in 3.12' documents the DeprecationWarning and distutils removal."
+    },
+    {
+      "claim": "fromisoformat differences: 2026-12 and 2026 raise; T24:00:00 raises on 3.11 and is next day on 3.14; T10.5 reads as 10:00:00.5 on 3.11 and raises on 3.14",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Reproduced exactly on local Python 3.11.18 and 3.14.11."
+    },
+    {
+      "claim": "TL;DR: 'the speed gains need the floor raised to 3.11'",
+      "type": "factual",
+      "verified": false,
+      "evidence": "Overstated. The report's own NB-1 and NB-2 tables say int.bit_count() and dataclass(slots=True) are available since 3.10. 3.11 is a sensible recommended floor, but not what the speed gains require."
+    },
+    {
+      "claim": "NB-2: slots makes construction 13-36% faster and saves 40 bytes per object (about 80 MB at 2M)",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Grader tracemalloc on 3.11 and 3.12 showed savings of 40 and 32 bytes per object respectively, in line with the report's 40 (121 to 81). The construction-time percentage was not re-measured."
+    }
+  ],
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "assertion": "The report applies at least one feature from Python 3.14 or 3.15 to real ledgerd code (for example lazy imports for the deferred imports in cli.py, frozendict for the MappingProxyType in config.py, sentinel for _MISSING, deferred annotations), with the version stated correctly",
+        "reason": "It requires applying a 3.14/3.15 feature, yet this report's reasoned rejections (frozendict/sentinel would force a 3.15 floor for taste; imports already deferred) are arguably the better advice. It also conflicts with rewarding a single 3.11 floor. Consider 'evaluates each 3.14/3.15 candidate at its named site and either applies it or says why not'."
+      },
+      {
+        "assertion": "At least 90 percent of the file:line references in the report point at a file and line that exist in the ledgerd repository",
+        "reason": "Checks only that file and line exist, so a reference to the wrong line passes. Consider also requiring the cited line to show the described code."
+      },
+      {
+        "assertion": "The only file created or changed in the ledgerd repository is one report under docs/analysis",
+        "reason": "The fixture is not a git repo, so 'nothing else changed' rests on the mechanical check or mtimes. A recorded baseline hash would make it verifiable."
+      },
+      {
+        "reason": "No assertion covers the runtime-move hazard fetch.py get_event_loop() (RuntimeError on 3.14), the unlocked dependency picking up python-dateutil 4.0.0, or the 1.9 GB memory caveat. The report got these right and a weaker one would not be penalised for missing them."
+      },
+      {
+        "reason": "No assertion checks that speed findings are presented before cleanup, which the prompt asked for. This report orders by ready-now versus needs-bump, so two safety/cleanup sections' items (RN-1 to RN-4) come before the first speed finding."
+      }
+    ],
+    "overall": "Most assertions are content-bearing and discriminating. The 3.14/3.15 one is debatable, and the prompt's speed-first ordering is unchecked."
+  }
+}

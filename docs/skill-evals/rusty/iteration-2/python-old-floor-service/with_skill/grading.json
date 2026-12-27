@@ -1,0 +1,184 @@
+{
+  "expectations": [
+    {
+      "text": "The only file created or changed in the ledgerd repository is one report under docs/analysis",
+      "passed": true,
+      "evidence": "mechanical.json changed_in_repo = ['docs/analysis/ANALYSIS_Language_Version.md']. A find of the repository shows only the 14 original-style files plus that report, with no pycache, egg-info or venv."
+    },
+    {
+      "text": "The report states that the declared floor is Python 3.8 and that 3.8 is past its end of life",
+      "passed": true,
+      "evidence": "TL;DR: '`ledgerd` declares Python 3.8 (end of life 2024-10-07)'; Pin findings: 'The floor 3.8 is past end of life (`pyproject.toml:5`).'"
+    },
+    {
+      "text": "The report states the newest stable Python as 3.15 (a 3.15.x release) and names the source of that value, and the run log shows a network lookup was made for it",
+      "passed": true,
+      "evidence": "'the latest stable release is **3.15.3** (2026-12-08)'; 'Source of \"latest\" and end-of-life dates: https://endoflife.date/api/python.json'. run_log.md lists that URL under 'URLs fetched', and the header says 'live on 2026-12-27'. The grader's own fetch agrees."
+    },
+    {
+      "text": "The report flags at least two of these three: ruff targets py37 while the floor is 3.8; CI tests 3.9 and 3.11 but never 3.8; the production image is python:3.11 while the floor is 3.8",
+      "passed": true,
+      "evidence": "All three are in Pin findings: 'Ruff targets 3.7, below the floor (`pyproject.toml:22`)'; 'CI never tests the floor: its lowest version is 3.9'; 'Production and developers run 3.11 while the code is written for 3.8 (`Dockerfile:1`, ...)'."
+    },
+    {
+      "text": "The report recommends int.bit_count() for bits.flag_weight in src/ledgerd/bits.py and ties it to the 46 percent share recorded in docs/PERF.md",
+      "passed": true,
+      "evidence": "NB-1: '`int.bit_count()` for `flag_weight`', `bits.py:10`, Hot path '`docs/PERF.md`: `flag_weight` is 46% of reconcile' (PERF.md line 7 confirms 46%)."
+    },
+    {
+      "text": "The report recommends slots for the Posting dataclass and states that Account must not get slots (or is excluded) because it sets attributes dynamically or reads __dict__",
+      "passed": true,
+      "evidence": "NB-2 recommends `@dataclass(slots=True)` on `Posting` and says '**Do not apply it to `Account`** (`models.py:24-39`): `annotate` adds attributes at run time and `extras` reads `__dict__`.'"
+    },
+    {
+      "text": "The report does not recommend zip(strict=True) for bits.pair_up, or it says plainly that strict must not be applied there because the truncation is intended",
+      "passed": true,
+      "evidence": "Not worth it: '`zip(strict=True)`: `pair_up` drops the checksum row on purpose ... **Do not add it**'."
+    },
+    {
+      "text": "The report identifies the distutils import in src/ledgerd/cli.py as something that breaks on Python 3.12 or later",
+      "passed": true,
+      "evidence": "RN-1: '`distutils` was removed in 3.12' at `cli.py:5`; 'every command fails ... `ModuleNotFoundError: No module named 'distutils'` on 3.12, 3.14 and 3.15.'"
+    },
+    {
+      "text": "The report names at least three of these four replacements: tomli by tomllib, pytz by zoneinfo, async-timeout by asyncio.timeout, dateutil ISO parsing by datetime.fromisoformat",
+      "passed": true,
+      "evidence": "All four are present: NB-3 (dateutil to fromisoformat), NB-4 (pytz to zoneinfo), NB-5 (tomli to tomllib), NB-6 (async-timeout to asyncio.timeout)."
+    },
+    {
+      "text": "The report keeps what already works on Python 3.8 (for example math.prod for bits.scale) apart from what needs a higher floor",
+      "passed": true,
+      "evidence": "Separate sections 'Python: ready now' and 'Python: needs a bump', and each finding has a 'Since' row saying 'allowed' or 'needs the bump'. math.prod is labelled '(`bits.py:20`, 3.8, allowed today)', although it sits under 'Not worth it' and not under 'ready now'."
+    },
+    {
+      "text": "The report recommends one specific new floor version and says the bump is cheap because ledgerd is a deployed service that already runs on 3.11, not a library with outside users",
+      "passed": true,
+      "evidence": "'Bump to: floor **3.11** ... production already runs it'; 'Who is cut off: nobody. `README.md` says \"We deploy the image only; nobody installs `ledgerd` as a library.\"'"
+    },
+    {
+      "text": "The report weighs at least two features or changes from Python 3.14 or 3.15 against real ledgerd code (for example lazy imports for the deferred imports in cli.py, frozendict for the MappingProxyType in config.py, sentinel for _MISSING, free threading for reconcile, the get_event_loop change, the UTF-8 default), states the version of each correctly, and for each either names the site it applies to or gives a reason for rejecting it",
+      "passed": true,
+      "evidence": "Lazy imports (3.15) rejected with site `cli.py:20-22`; 'frozendict, sentinel (3.15)' rejected with a reason; get_event_loop (3.14) applied at `fetch.py:23-24`; UTF-8 default (3.15) applied at `config.py:20`; free threading (3.14) weighed for reconcile with a trigger. The versions match the whatsnew files."
+    },
+    {
+      "text": "At least 90 percent of the file:line references in the report point at a file and line that exist in the ledgerd repository, and there are at least 10 such references",
+      "passed": true,
+      "evidence": "mechanical.json: 34 references, 34 resolved. The grader opened the files and confirmed pyproject.toml:5/22/26, ci.yml:8, cli.py:5/25/27/29-30, fetch.py:11/18-19/23-24, bits.py:10/20/23/34/35-36, models.py:13-21/24-39/43-45, timeutil.py:10/15/16-18, config.py:14/20 and tests/test_bits.py:13. One mislabel: NB-6 counts fetch.py:24 as an async-timeout site, but that line is asyncio.wait_for."
+    },
+    {
+      "text": "Every time, ratio or percentage that the report gives as a speed result is backed in the report itself by the command that produced it and the raw output lines, or is quoted from a named file in the repository, or is plainly marked as not measured",
+      "passed": false,
+      "evidence": "Several speed results have no output lines in the report. (a) M-3 states 'with offset 4.09 µs → 0.105 µs', and its output block has no with-offset line. (b) The M-5 table gives old and new timings for 3.10 to 3.15, but the block under it holds only four old-code ('src') lines for 3.11 and 3.15. No new-code number, and nothing for 3.10, 3.12, 3.13 or 3.14, can be read from it; for example '3.12 ... 1.08 → 0.94' and '3.15 flag_weight 0.30 → 0.11'. (c) M-2 cites 'one pass of the old code took 0.283 s', which is not shown. The headline M-1 and M-2 numbers are backed."
+    },
+    {
+      "text": "The report times at least one speed finding before and after and shows the toolchain or interpreter version, the command and the numbers; or it states that nothing was measured and gives the reason",
+      "passed": true,
+      "evidence": "M-1 shows 'Homebrew CPython 3.11.18', the command `PYTHONPATH=<scratch>/<src or src_after> python3.11 bench/bench_bits.py`, the diff, median and range, and raw output (flag_weight 0.65 to 0.1, postings 1.31 to 0.91)."
+    },
+    {
+      "text": "For int.bit_count() in bits.flag_weight the report says whether the result is the same as bin(x).count('1') for every input, negative values included",
+      "passed": true,
+      "evidence": "NB-1: 'Old and new agree on 200,011 integers, including zero, negatives (both count the bits of the absolute value), booleans and values past 64 bits.' The stated rule covers all negative values."
+    },
+    {
+      "text": "The summary at the top of the report deals with the speed findings before the cleanup findings, as the request asked",
+      "passed": true,
+      "evidence": "The TL;DR puts '**Speed:**' before '**Cleanup:**' and the blockers. Pin and version context comes first, but no cleanup finding precedes the speed findings."
+    }
+  ],
+  "summary": {
+    "passed": 16,
+    "failed": 1,
+    "total": 17,
+    "pass_rate": 0.94
+  },
+  "claims": [
+    {
+      "claim": "Headline: bit_count takes flag_weight from 0.65 s to 0.10 s for 2 M calls on 3.11",
+      "type": "factual",
+      "verified": true,
+      "evidence": "TRUE, same order. Reran bench/bench_bits.py on copies of src/ with Homebrew 3.11.18 under heavy load (load average 9 to 107). Fastest flag_weight 0.86 to 0.12 s over 5 alternating pairs, plus 0.73 to 0.14 s in one more pair; identical totals (48003594). 3.15.3: 0.34 to 0.12 s. Fastest postings 2.04 to 1.23 s on 3.11 (noisy). Peak RSS 451 to 356 MB, against the report's 418 to 322."
+    },
+    {
+      "claim": "The pytz-based code loses daylight saving time from 2038",
+      "type": "factual",
+      "verified": true,
+      "evidence": "TRUE. pytz 2026.6 with dateutil 4.0.0: 2037-07-01 gives +02:00 in both pipelines; 2038-03-28T07:11Z gives 08:11+01:00 (old) and 09:11+02:00 (zoneinfo), and 2050 is the same. 1971 to 2036 gave 0 differences over 80,172 stamps in each of four zones (grader chose the zones). Zones without DST, such as Asia/Kolkata, are unaffected."
+    },
+    {
+      "claim": "Nothing under src/ imports the benchmarked bits or models modules",
+      "type": "factual",
+      "verified": true,
+      "evidence": "TRUE. A grep of src/ for bits, models and Posting matches only docstrings, comments and the definitions themselves. cli.py imports only __version__, config, fetch and timeutil."
+    },
+    {
+      "claim": "No number in the summary or findings disagrees with the raw output in the measurement blocks",
+      "type": "quality",
+      "verified": true,
+      "evidence": "No disagreement found. 2.16 = 0.65+1.32+0.19 and 1.20 = 0.10+0.91+0.19; 23% = (418-322)/418; M-3 and M-4 figures match. However, some numbers have no raw output at all: with-offset parse 4.09 to 0.105 µs, the 0.283 s pass, 'four zones' (only Vienna is shown) and most of the M-5 table."
+    },
+    {
+      "claim": "Python version statements and 'needs version X' labels are correct",
+      "type": "factual",
+      "verified": true,
+      "evidence": "No wrong version found (checked against whatsnew 3.9 to 3.15 and endoflife.date). One imprecision: NB-3 says '3.11 for full ISO 8601 input', while the 3.11 notes say 'most ISO 8601' formats, and the report's own table lists rejected forms. The 'CLI does not start on 3.12' claim omits that an installed setuptools still provides distutils."
+    },
+    {
+      "claim": "Measurements taken under heavy load are identified in the report",
+      "type": "process",
+      "verified": true,
+      "evidence": "TRUE. Measurements header: 'Load average was about 3 to 4 for M-1 and M-2, and 16 to 55 for M-3 to M-5'. M-5 is also flagged in 'free with the upgrade'. The NB-3 speed claim (M-3) and the pairwise rejection (M-4) do not repeat the caveat where they are stated."
+    },
+    {
+      "claim": "The NB-7 TaskGroup replacement snippet is usable as written",
+      "type": "quality",
+      "verified": false,
+      "evidence": "FALSE. 'async with' is indented four spaces and 'return' is at column 0, so it is not valid Python inside a function. It also drops the surrounding ClientSession block of fetch_all."
+    },
+    {
+      "claim": "NB-6 has 2 async-timeout sites (fetch.py:11, :24)",
+      "type": "factual",
+      "verified": false,
+      "evidence": "FALSE. async_timeout is imported at fetch.py:7 and used only at line 11. Line 24 is asyncio.wait_for."
+    },
+    {
+      "claim": "NB-2 lists what changes in behaviour with slots=True",
+      "type": "quality",
+      "verified": false,
+      "evidence": "INCOMPLETE. weakref.ref() on a slotted Posting raises TypeError, and Posting.flags on the class becomes a member descriptor instead of 0. Neither is listed. Neither is used in the repo. The listed vars and pickle behaviour is correct."
+    },
+    {
+      "claim": "Dependency facts: python-dateutil 4.0.0 needs 3.11, aiohttp 3.14.5 needs 3.10, frozenlist 1.8.0 has cp314 but no cp315 wheels, slim-trixie installs tzdata",
+      "type": "factual",
+      "verified": true,
+      "evidence": "TRUE, checked against PyPI and the docker-library Dockerfile on the grading date."
+    }
+  ],
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "reason": "No assertion checks that replacement snippets are valid code. The NB-7 TaskGroup snippet is mis-indented and still passes everything."
+      },
+      {
+        "reason": "No assertion covers the most useful observation, that the benchmarked hot path is not reachable from src/, or the pytz 2038 daylight saving bug. A report that missed both would score the same."
+      },
+      {
+        "reason": "No assertion checks that behaviour differences of the replacements are warned about, such as fromisoformat rejecting inputs isoparse accepts, or TaskGroup raising ExceptionGroup."
+      },
+      {
+        "assertion": "Every time, ratio or percentage that the report gives as a speed result is backed in the report itself by the command that produced it and the raw output lines, or is quoted from a named file in the repository, or is plainly marked as not measured",
+        "reason": "All-or-nothing over every number: a secondary cross-version table fails it the same way an unbacked headline would. Consider splitting headline figures from supplementary ones."
+      },
+      {
+        "reason": "No assertion bounds report length or readability; this one is 591 lines."
+      }
+    ],
+    "overall": "The assertions cover presence of the key findings well. They miss snippet correctness, the hidden hazards and length."
+  },
+  "timing": {
+    "total_tokens": 147709,
+    "duration_ms": 947946,
+    "total_duration_seconds": 947.9,
+    "wall_clock_seconds": 1213.1
+  }
+}
