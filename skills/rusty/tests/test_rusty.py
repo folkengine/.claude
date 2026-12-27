@@ -606,6 +606,43 @@ class ScratchTest(RepoCase):
         self.assertIn("outside the repo", done.stderr)
 
 
+class UntrustedRepoTest(RepoCase):
+    """The repo under audit may be one that someone else wrote."""
+
+    def test_listing_files_cannot_start_a_program_named_in_the_repos_git_config(self):
+        command = rusty.Repo.GIT_SAFE
+        self.assertEqual("git", command[0])
+        for setting in ("core.fsmonitor=false", "core.hooksPath=/dev/null"):
+            self.assertEqual("-c", command[command.index(setting) - 1])
+        self.assertIn("--no-optional-locks", command)
+
+    def test_a_link_that_leaves_the_repo_is_not_read(self):
+        secret = self.tmp / "secret.py"
+        secret.write_text("TOKEN = 'do-not-print'\n")
+        self.write("src/ok.py", "x = 1\n")
+        (self.root / "src" / "leak.py").symlink_to(secret)
+        (self.root / "src" / "alias.py").symlink_to(self.root / "src" / "ok.py")
+        repo = rusty.Repo(self.root)
+        self.assertNotIn("src/leak.py", repo.files)
+        self.assertEqual([], repo.lines("src/leak.py"))
+        self.assertEqual([], repo.lines("../secret.py"))
+        self.assertIn("src/alias.py", repo.files)  # a link that stays in the repo is fine
+        self.assertEqual(["x = 1"], repo.lines("src/alias.py"))
+
+    def test_a_report_cannot_point_the_checker_at_a_file_outside_the_repo(self):
+        (self.tmp / "secret.py").write_text("a\nb\nc\n")
+        self.write("src/ok.py", "x = 1\n")
+        (self.root / "leak.py").symlink_to(self.tmp / "secret.py")
+        report = self.tmp / "report.md"
+        report.write_text("# r\n")
+        check = rusty.ReportCheck(self.root, report)
+        self.assertIsNone(check.resolve("../secret.py"))
+        self.assertIsNone(check.resolve(str(self.tmp / "secret.py")))
+        self.assertIsNone(check.resolve("leak.py"))
+        self.assertEqual(self.root / "src/ok.py", check.resolve("src/ok.py"))
+        self.assertEqual(self.root / "src/ok.py", check.resolve("ok.py"))
+
+
 class SplitLineTest(RepoCase):
     def test_a_call_split_over_two_lines_is_still_a_site(self):
         self.seed_all()

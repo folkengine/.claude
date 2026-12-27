@@ -127,6 +127,24 @@ class Versions:
 class Repo:
     """The repo's own files: what git tracks or would track, minus vendored folders."""
 
+    # The repo may be one that someone else wrote. Its git config can name a program to run
+    # (core.fsmonitor) and a hooks folder. Listing files must start neither, and must not write
+    # to the repo (git may refresh the index, unless it is told to leave the optional locks alone).
+    GIT_SAFE = ("git", "--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null")
+
+    @staticmethod
+    def inside(root, path):
+        """True when `path`, with every link followed, is still in `root`.
+
+        A repo can hold a link to a file outside it, such as a private key in the home folder.
+        Reading through that link would put lines of that file in the report.
+        """
+        try:
+            real = Path(path).resolve()
+        except (OSError, RuntimeError):
+            return False
+        return real == root or root in real.parents
+
     def __init__(self, root, scope=None):
         self.root = Path(root).resolve()
         self.scope = scope.strip("/") if scope else None
@@ -135,12 +153,13 @@ class Repo:
         if self.files is None:
             self.listing = "walk"
             self.files = self._walk_files()
-        self.files = sorted(f for f in self.files if not (set(Path(f).parts[:-1]) & ALWAYS_SKIP))
+        self.files = sorted(f for f in self.files if not (set(Path(f).parts[:-1]) & ALWAYS_SKIP)
+                            and self.inside(self.root, self.root / f))
 
     def _git_files(self):
         try:
             done = subprocess.run(
-                ["git", "-C", str(self.root), "ls-files", "-co", "--exclude-standard"],
+                [*self.GIT_SAFE, "-C", str(self.root), "ls-files", "-co", "--exclude-standard"],
                 capture_output=True, text=True, timeout=60)
         except (OSError, subprocess.TimeoutExpired):
             return None
@@ -179,6 +198,8 @@ class Repo:
 
     def lines(self, rel):
         path = self.root / rel
+        if not self.inside(self.root, path):
+            return []
         try:
             if path.stat().st_size > MAX_FILE_BYTES:
                 return []
@@ -1325,12 +1346,16 @@ class ReportCheck:
         return prose, blocks
 
     def resolve(self, name):
+        # A report can name `../../somewhere/else`, or a link that leaves the repo. Neither is a repo file.
         direct = self.repo / name
-        if direct.is_file():
+        if direct.is_file() and Repo.inside(self.repo, direct):
             return direct
         tail = Path(name).parts
+        if ".." in tail or Path(name).is_absolute():
+            return None
         hits = [p for p in self.repo.rglob(tail[-1])
-                if p.is_file() and ".git" not in p.parts and p.relative_to(self.repo).parts[-len(tail):] == tail]
+                if p.is_file() and ".git" not in p.parts and p.relative_to(self.repo).parts[-len(tail):] == tail
+                and Repo.inside(self.repo, p)]
         return hits[0] if len(hits) == 1 else None
 
     def check_sections(self, prose):
