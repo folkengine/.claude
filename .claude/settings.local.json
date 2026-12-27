@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//Users/christoph/.claude/skills/**)",
+      "Read(//Users/christoph/.claude/commands/**)",
+      "Read(//Users/christoph/src/github.com/folkengine/.claude/skills/**)",
+      "Read(//Users/christoph/src/github.com/folkengine/.claude/docs/schenker/**)",
+      "Read(//Users/christoph/src/github.com/folkengine/.claude/**)"
+    ]
+  },
+  "enabledPlugins": {
+    "kernel-testkit@synced": false,
+    "domain-kernel@synced": false
+  }
+}
