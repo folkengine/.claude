@@ -23,7 +23,8 @@ the work items use the new names. The stack key stays technical.*
 - **Proves it:** a scaffold reaches a green `make ayce` with one browser
   test; `/dev-playbook update` on pktoy-leduc and pktoy-kuhn lists their
   gaps and their drift without rewriting a file.
-- **Status:** Planned, 25 December 2026. Nothing built.
+- **Status:** Phases 1, 2, 3, 5 and 6 built, 27 December 2026. Phase 4 waits
+  for bower EPIC-31. Phase 7 is partly proven (§ As built).
 
 ---
 
@@ -110,14 +111,14 @@ does not copy it.
 
 | Component | Status |
 |---|---|
-| Phase 0 — Decisions: key, shared Rust blocks, pins | 0a decided; 0b, 0c open |
-| Phase 1 — `rust-page.md`: Init, Toolchain, Config files | Planned |
-| Phase 2 — Quality gate | Planned |
-| Phase 3 — CI and the Pages deploy | Planned |
-| Phase 4 — The proof layer (EPIC-31's files) | Planned |
-| Phase 5 — Update: detect, propagate, drift probes | Planned |
-| Phase 6 — The rest of the skill | Planned |
-| Phase 7 — Proof: one scaffold, two update runs | Planned |
+| Phase 0 — Decisions: key, shared Rust blocks, pins | 0a, 0b decided; 0c waits for bowery EPIC-111 |
+| Phase 1 — `rust-page.md`: Init, Toolchain, Config files | **Complete** (27 December 2026) |
+| Phase 2 — Quality gate | **Complete** (27 December 2026) |
+| Phase 3 — CI and the Pages deploy | **Complete** (27 December 2026) |
+| Phase 4 — The proof layer (EPIC-31's files) | Waits for bower EPIC-31 |
+| Phase 5 — Update: detect, propagate, drift probes | **Complete** (27 December 2026) |
+| Phase 6 — The rest of the skill | **Complete** (27 December 2026) |
+| Phase 7 — Proof: one scaffold, two update runs | Partial: gate green on a throwaway page; both repos probed |
 
 ---
 
@@ -223,34 +224,35 @@ bowery's does.
 - [x] **0a.** The key: `rust-page`. Decided 26 December 2026: it stays
   technical, since nothing in the stack is about poker
   ([`theory-book-concept.md`](https://github.com/ImperialBower/pkdocs/blob/main/concepts/theory-book-concept.md) § 0).
-- [ ] **0b.** How `rust-page.md` shares `rust.md`'s blocks: copied with a
+- [x] **0b.** How `rust-page.md` shares `rust.md`'s blocks: copied with a
   test that holds them equal, or one stack file with a second shape. The
   rule "never read more than one stack file per run" (`SKILL.md:18-19`)
-  argues for the copy.
+  argues for the copy. Decided 27 December 2026: the copy, held equal by
+  `test_rust_page_stack.py`.
 - [ ] **0c.** Where the widget pin lives: vendored files with digests, as a
   bower book vendors bowery, or a version in a script tag. Depends on what
   bowery EPIC-111 ships, and that is not published yet.
 
 ### Phase 1 — Init, Toolchain, Config files
 
-- [ ] **1a.** `## Init`: `cargo init --lib --vcs none`; the `cdylib` line;
+- [x] **1a.** `## Init`: `cargo init --lib --vcs none`; the `cdylib` line;
   `npm` with `@playwright/test`.
-- [ ] **1b.** `## Toolchain`: `.tool-versions` lines for rust and node; the
+- [x] **1b.** `## Toolchain`: `.tool-versions` lines for rust and node; the
   wasm target, `wasm-pack` and the browser installed outside it.
-- [ ] **1c.** `## Config files`: the Rust files from `rust.md`; the
+- [x] **1c.** `## Config files`: the Rust files from `rust.md`; the
   hello-world shim, page and spec.
 
 ### Phase 2 — Quality gate
 
-- [ ] **2a.** The seven bodies of § The quality gate.
-- [ ] **2b.** `bin/security-scan`'s stack body.
-- [ ] **2c.** The rayon check, from `pktoy-leduc/Makefile:24-27`.
+- [x] **2a.** The seven bodies of § The quality gate.
+- [x] **2b.** `bin/security-scan`'s stack body.
+- [x] **2c.** The rayon check, from `pktoy-leduc/Makefile:24-27`.
 
 ### Phase 3 — CI
 
-- [ ] **3a.** `## CI`: `ci.yaml`'s jobs, actions written `@<resolved-major>`.
-- [ ] **3b.** `pages.yaml`, gated on the browser tests.
-- [ ] **3c.** Dependabot rows: `cargo` and `npm`
+- [x] **3a.** `## CI`: `ci.yaml`'s jobs, actions written `@<resolved-major>`.
+- [x] **3b.** `pages.yaml`, gated on the browser tests.
+- [x] **3c.** Dependabot rows: `cargo` and `npm`
   (`references/baseline.md:521`).
 
 ### Phase 4 — The proof layer
@@ -262,18 +264,18 @@ bowery's does.
 
 ### Phase 5 — Update
 
-- [ ] **5a.** `## Update`: detection, the drift probes, the propagation set.
-- [ ] **5b.** Bump commands for cargo and npm.
-- [ ] **5c.** `## CLAUDE.md addenda`: `rust.md`'s Rust sections, then the
+- [x] **5a.** `## Update`: detection, the drift probes, the propagation set.
+- [x] **5b.** Bump commands for cargo and npm.
+- [x] **5c.** `## CLAUDE.md addenda`: `rust.md`'s Rust sections, then the
   page's own rules: the four habits, no other origin, no thread pool in
   the browser build.
 
 ### Phase 6 — The rest of the skill
 
-- [ ] **6a.** `SKILL.md`: the roster row and the description line.
-- [ ] **6b.** `README.md`'s copy of the description.
-- [ ] **6c.** `references/baseline.md`: Dependabot and devcontainer rows.
-- [ ] **6d.** `tests/test_rust_page_stack.py` (§ Test Plan).
+- [x] **6a.** `SKILL.md`: the roster row and the description line.
+- [x] **6b.** `README.md`'s copy of the description.
+- [x] **6c.** `references/baseline.md`: Dependabot and devcontainer rows.
+- [x] **6d.** `tests/test_rust_page_stack.py` (§ Test Plan).
 
 ### Phase 7 — Proof
 
@@ -336,7 +338,7 @@ bowery's does.
 
 ```bash
 # In folkengine/.claude
-python3 -m pytest skills/dev-playbook/tests/
+python3 -m unittest discover -s skills/dev-playbook/tests
 
 # A scaffold
 /dev-playbook rust-page pktoy-cycle
@@ -354,6 +356,52 @@ Exit criteria:
 3. Both update runs name the stack as `rust-page` and list gaps and drift.
 4. Neither update run changes a file before an offer is accepted.
 5. The five tests of § Test Plan pass.
+
+---
+
+## As built
+
+27 December 2026. Where the stack differs from the design above:
+
+1. **`make test` depends on `build`.** Alone, it would otherwise test an old
+   `www/pkg`. `ayce`'s own line is the baseline's.
+2. **`make test` deletes the Playwright report when all tests pass.** Before
+   `git init` the secrets scan reads plain files, and it took a string in the
+   report's bundled code for a password.
+3. **CI calls `make lint`, `make test` and `make docs`,** in one job.
+4. **The one browser test also checks the page title, and that no other
+   origin is asked for anything.** Playwright reuses a server already on port
+   8080, which may be another page repo's.
+5. **No question about a worker or widgets.** A page adds a worker when it
+   trains (this answers open question 3). The widget pin is 0c.
+6. **No `test-count`, `LAB.md` or second browser project** until Phase 4.
+7. **The update flow treats another name as drift, not a gap.** Both repos
+   already have a test workflow and a deploy workflow under other names. A
+   second deploy workflow would publish the same site twice.
+
+**Proof so far.** A throwaway page, written from the stack file's own blocks,
+passed `make ayce` with a temporary copy of betterleaks 2.0.3. It did not hold
+the baseline's prose files, the devcontainer or `.okf/`, and its workflows
+have not run on GitHub. `pktoy-cycle` (7a) is not created.
+
+**The two repos,** probed by script on exports of `main`, not by a full
+`/dev-playbook update` run, so 7b and 7c stay open:
+
+| | pktoy-kuhn `9f0e928` | pktoy-leduc `61645a0` |
+|---|---|---|
+| Detected as `rust-page` | Yes | Yes |
+| `playwright.config.ts` | No drift | No drift |
+| `make build` | Debug build | Debug build |
+| `make test` | Rust and browser | Browser only |
+| Missing phases | `fmt`, `lint`, `security-scan`, `docs` | `fmt`, `security-scan`, `docs` |
+| `rust-toolchain.toml` | Missing | Present |
+| Other name | `playwright.yml`, `deploy.yml` | `test.yml`, `deploy.yml`, `rustfmt.toml` |
+
+Both also lack `default: ayce`, `make betterleaks`, `make open`, both `bin/`
+scripts, `security.yaml`, Dependabot, `deny.toml`, the pedantic lints,
+`.tool-versions`, `.editorconfig`, the devcontainer, `CLAUDE.md`, the Copilot
+file, `AI-BOM.md`, `.okf/`, `docs/page.md`, the three community files and the
+two README bullets.
 
 ---
 

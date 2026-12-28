@@ -451,7 +451,7 @@ verbatim — resolving them breaks the action:**
 | Ref | What it actually selects |
 |---|---|
 | `dtolnay/rust-toolchain@stable` / `@master` / `@miri` | Rust toolchain *channel*. This action is versioned by branch, not by release tag; there is no `@v1`. |
-| `taiki-e/install-action@cargo-deny` / `@cargo-audit` | Which *tool* to install. The ref is a tool name, not a version. |
+| `taiki-e/install-action@cargo-deny` / `@cargo-audit` | Which *tool* to install. The ref is a tool name, not a version. (With the tools named in `with: tool:`, as rust-page does, the ref is a version; resolve it.) |
 
 Before resolving any `@ref`, ask whether it names a version or a thing. If it
 names a thing, leave it alone.
@@ -474,6 +474,10 @@ it exists so that eight stack files do not each carry their own.
 | `shivammathur/setup-php` | `v2` | 2026-08-09 |
 | `EmbarkStudios/cargo-deny-action` | `v2` | 2026-08-09 |
 | `bazel-contrib/setup-bazel` | `0.19` | 2026-08-09 |
+| `actions/upload-artifact` | `v7` | 2026-12-27 |
+| `actions/upload-pages-artifact` | `v5` | 2026-12-27 |
+| `actions/deploy-pages` | `v5` | 2026-12-27 |
+| `taiki-e/install-action` | `v2` | 2026-12-27 |
 
 Refresh this table's values and its Verified date whenever a `/dev-playbook
 update` run resolves something newer.
@@ -519,6 +523,7 @@ Major bumps still arrive one PR each, because they are the ones that break.
 | Stack | Ecosystem(s) besides `github-actions` and `devcontainers` |
 |---|---|
 | rust | `cargo` |
+| rust-page | `cargo` and `npm` |
 | python | `uv` |
 | go | `gomod` |
 | java | `gradle` or `maven` — the build tool chosen at Init |

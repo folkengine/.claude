@@ -1,6 +1,6 @@
 ---
 name: dev-playbook
-description: Use when the user types /dev-playbook, asks to start, scaffold, bootstrap, or init a new project/repo/library in rust, python, go, java, cpp, c, php, ts-lib, or ts-next, or asks to bump/update an existing playbook repo's toolchain, dependencies, or language version, or to check an existing repo for playbook items it is missing (licenses, Makefile targets, betterleaks, CI, Dependabot, OKF, …). Replaces forking the devplaybooks GitHub org templates.
+description: Use when the user types /dev-playbook, asks to start, scaffold, bootstrap, or init a new project/repo/library in rust, rust-page (a Rust-to-WebAssembly page), python, go, java, cpp, c, php, ts-lib, or ts-next, or asks to bump/update an existing playbook repo's toolchain, dependencies, or language version, or to check an existing repo for playbook items it is missing (licenses, Makefile targets, betterleaks, CI, Dependabot, OKF, …). Replaces forking the devplaybooks GitHub org templates.
 ---
 
 # Dev Playbook
@@ -23,6 +23,7 @@ roster. Never read more than one stack file per run.
 | Key | Reference | Stack-specific questions |
 |---|---|---|
 | rust | references/rust.md | lib vs bin; edition/MSRV; miri opt-in |
+| rust-page | references/rust-page.md | page name; kernel crate and its features |
 | python | references/python.md | lib vs app |
 | go | references/go.md | module path |
 | java | references/java.md | maven vs gradle; JDK version (default 21) |
@@ -74,7 +75,9 @@ roster. Never read more than one stack file per run.
 1. **Detect** stack from `.tool-versions` + manifests (Cargo.toml,
    pyproject.toml, go.mod, pom.xml/build.gradle*, CMakeLists.txt/MODULE.bazel,
    Makefile-with-cc-rules + Check-based tests/ for c, composer.json,
-   package.json). Read the matching stack file. On a repo
+   package.json). Check for `rust-page` before `rust` and `ts-lib`: a
+   `cdylib` crate on `wasm-bindgen`, with `www/index.html` and a root
+   `playwright.config.ts`. Read the matching stack file. On a repo
    that only partially matches playbook conventions, list what was and wasn't
    recognized and touch only the recognized parts.
 2. **Dirty-tree check** — `git status --porcelain`; if dirty, warn and get
