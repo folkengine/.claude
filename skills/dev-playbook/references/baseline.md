@@ -58,7 +58,7 @@ that contains those placeholders.
 | `SECURITY.md` | `assets/SECURITY.md.tmpl` | Copy, substitute `{{project}}`. |
 | `CONTRIBUTING.md` | `assets/CONTRIBUTING.md.tmpl` | Copy, substitute `{{project}}`. |
 | `README.md` | generated | See § README shape below. |
-| `.gitignore` | generated | Stack-appropriate ignores (stack file names the language-specific patterns) plus always `.idea/` on its own line. |
+| `.gitignore` | generated | Stack-appropriate ignores (stack file names the language-specific patterns) plus always `.idea/` on its own line, plus the block in § Files a global gitignore can hide. |
 | `.editorconfig` | generated | Stack-appropriate indent/charset rules (stack file may add per-extension overrides); always include a `root = true` top block. |
 | `.tool-versions` | generated | See § .tool-versions below. |
 | `Makefile` | this file, § Makefile contract | Copy the skeleton verbatim; stack file fills phase bodies. |
@@ -72,6 +72,20 @@ that contains those placeholders.
 | `.github/copilot-instructions.md` | generated | See § CLAUDE.md skeleton below (three lines). |
 | `AI-BOM.md` | `assets/AI-BOM.md.tmpl` | Copy, substitute `{{project}}`; then replace the placeholder row in "AI tools in use" with the agent + model actually performing the scaffold, resolved at run time (e.g. `Claude Code` / the current model / role `scaffolding`) — never leave the placeholder comment row in the generated file. |
 | `.okf/` | generated | See § OKF seeding below — apply this step LAST, after everything above exists. |
+
+## § Files a global gitignore can hide
+
+A developer's own `core.excludesFile` often ignores `.tool-versions`,
+`.devcontainer/` or `bin/`. `git add -A` then leaves them out and says nothing.
+The gate is green on that machine, and every CI job fails. End every
+`.gitignore` with this block; a repo's own rules win over the global file:
+
+```
+# The build needs these. A personal global gitignore may hide them.
+!/.tool-versions
+!/.devcontainer/
+!/bin/
+```
 
 ## § README shape
 
@@ -683,7 +697,7 @@ item, from the section named in the table — never a second definition.
 | 3 | `SECURITY.md` | file absent | Copy `assets/SECURITY.md.tmpl`, substitute. |
 | 4 | `CONTRIBUTING.md` | file absent | Copy `assets/CONTRIBUTING.md.tmpl`, substitute. |
 | 5 | `.editorconfig` | file absent | § Files every scaffold gets. |
-| 6 | `.idea/` ignore | `.gitignore` absent, or has no `.idea/` line | Append the `.idea/` line (create `.gitignore` from the stack probe if absent). |
+| 6 | `.gitignore` lines | `.gitignore` absent, or has no `.idea/` line, or lacks the block in § Files a global gitignore can hide | Append what is missing (create `.gitignore` from the stack probe if absent). |
 | 7 | `.tool-versions` | file absent | § .tool-versions, with the versions the repo already uses: the series comes from the repo's own pins (manifest floor such as `requires-python`, the stack's pin file, the CI matrix), never a newer series; a tool the repo does not pin takes the version in use on this machine. Then the installed check, so the new file does not break a shim. |
 | 8 | Makefile phases | no `Makefile`, or no `default: ayce`, or any of the seven phase targets absent | No Makefile → § Makefile contract in full. Otherwise add only the absent targets; keep every existing recipe. |
 | 9 | `make betterleaks` | no `betterleaks:` target | Append § Makefile contract → The `betterleaks` target. |

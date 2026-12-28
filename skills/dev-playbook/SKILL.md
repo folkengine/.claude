@@ -61,7 +61,10 @@ roster. Never read more than one stack file per run.
    target fails and why. Never claim green that isn't.
 7. **Validate OKF** — run the okf validator (baseline.md, OKF section). If the
    plugin is absent, say validation was skipped.
-8. **Hand off** — print, never run:
+8. **Hand off** — first check that git will see every file. Files the scaffold
+   wrote must not be ignored, by the repo or by a global gitignore. In a
+   throwaway copy, run `git init` and `git status --short --ignored`; only
+   build output may be marked `!!`. Then print, never run:
 
    ```
    git init && git add -A && git commit -m "chore: scaffold <name> via dev-playbook (<stack>)"

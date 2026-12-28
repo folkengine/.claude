@@ -742,7 +742,7 @@ On `/dev-playbook update`:
    - `ci.yaml`, `pages.yaml` and `security.yaml`
    - `Makefile`: `build` must build `--release`, and `test` must run both
      `cargo test` and the browser tests
-   - `.gitignore`: the five lines above, plus baseline's `.idea/`
+   - `.gitignore`: the five lines above, plus baseline's own lines
 6. **Same thing, other name.** Page repos older than this stack name some
    files differently. These are drift, not gaps. Report the other name, and
    do not offer to add a second file that does the same job:
