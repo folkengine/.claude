@@ -83,10 +83,21 @@ MANAGED_SETTINGS = (
     "/etc/claude-code/managed-settings.json",
 )
 
-INTERPRETERS = {
-    "bash", "sh", "zsh", "dash", "python", "python3", "node", "bun", "deno",
-    "ruby", "perl", "uv", "npx", "env", "exec", "command", "run",
+# Programs that run a script file, and the flags that mean "the next word is code".
+SHELLS_AND_PYTHON = {"bash", "sh", "zsh", "dash", "python", "python3"}
+OTHER_INTERPRETERS = {"node", "ruby", "perl"}
+INLINE_CODE_FLAG = re.compile(r"-[A-Za-z]*c")
+INLINE_CODE_FLAG_OTHER = re.compile(r"-[A-Za-z]*[ep]|--eval|--print")
+VALUE_FLAGS = {"-W", "-X", "-r", "--require", "--import", "--loader", "-o", "-O", "-I"}
+# These find or fetch the real program themselves.
+RUNNERS = {"npx", "bunx", "uvx", "pnpm", "yarn", "npm", "uv", "bun", "deno"}
+SCRIPT_RUNNERS = {"uv", "bun", "deno"}
+WRAPPERS = {"env", "exec", "command", "nohup"}
+SHELL_WORDS = {
+    "if", "while", "until", "for", "case", "function", "{", "!", "[", "[[", "test",
+    "cd", "export", "set", "source", ".", "eval", "read", "trap", "local", "declare",
 }
+SCRIPT_NAME = re.compile(r".+\.(?:sh|bash|zsh|py|js|mjs|cjs|ts|rb|pl)")
 
 SCRIPT_MENTION = re.compile(
     r"[~$\w./{}\-]*hooks/[\w.\-]+\.(?:sh|bash|zsh|py|js|mjs|cjs|ts|rb|pl)\b"
@@ -195,46 +206,112 @@ def expand(command: str, project: Path, home: Path, plugin_root: Path | None) ->
     return out
 
 
-def command_health(command: str, project: Path, home: Path, plugin_root: Path | None) -> dict:
-    """Say whether the thing a hook command runs is there and can run."""
-    expanded = expand(command, project, home, plugin_root)
-    try:
-        tokens = shlex.split(expanded)
-    except ValueError:
-        tokens = expanded.split()
-    via_interpreter = False
-    target = None
-    for tok in tokens:
-        if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", tok):
-            continue  # VAR=value prefix
-        if tok.startswith("-"):
-            continue
-        if os.path.basename(tok) in INTERPRETERS:
-            via_interpreter = True
-            continue
-        target = tok
-        break
-    if target is None:
-        return {"kind": "inline", "ok": True, "note": "interpreter only"}
-    if re.search(r"\s", target):
-        return {"kind": "inline", "ok": True, "note": "inline script"}
+def first_command(expanded: str) -> tuple[list[str], bool]:
+    """Words of the first simple command, and whether more shell follows it."""
+    lex = shlex.shlex(expanded.replace("\\\n", " ").strip(), posix=True,
+                      punctuation_chars=";&|()<>\n")
+    lex.whitespace = " \t\r"
+    lex.whitespace_split = True
+    lex.commenters = ""
+    words = []
+    for tok in lex:
+        if tok and set(tok) <= set(";&|()<>\n"):
+            return words, True
+        words.append(tok)
+    return words, False
+
+
+def file_health(target: str, project: Path, needs_exec: bool) -> dict:
     if "$" in target:
         return {"kind": "script", "ok": None, "path": target,
                 "note": "path uses a variable this script cannot resolve"}
-    if "/" in target:
-        path = Path(target)
-        if not path.is_absolute():
-            path = project / path
-        if not path.exists():
-            return {"kind": "script", "ok": False, "path": str(path), "note": "file is missing"}
-        if not via_interpreter and not os.access(path, os.X_OK):
-            return {"kind": "script", "ok": False, "path": str(path),
-                    "note": "file is not executable"}
-        return {"kind": "script", "ok": True, "path": str(path), "note": ""}
-    found = shutil.which(target)
+    path = Path(target)
+    if not path.is_absolute():
+        path = project / path
+    if not path.exists():
+        return {"kind": "script", "ok": False, "path": str(path), "note": "file is missing"}
+    if needs_exec and not os.access(path, os.X_OK):
+        return {"kind": "script", "ok": False, "path": str(path), "note": "file is not executable"}
+    return {"kind": "script", "ok": True, "path": str(path), "note": ""}
+
+
+def program_health(name: str, project: Path) -> dict:
+    if "/" in name or "$" in name:
+        return file_health(name, project, needs_exec=True)
+    found = shutil.which(name)
     if found:
         return {"kind": "program", "ok": True, "path": found, "note": ""}
-    return {"kind": "program", "ok": False, "path": target, "note": "program is not on PATH"}
+    return {"kind": "program", "ok": False, "path": name, "note": "program is not on PATH"}
+
+
+def words_health(words: list[str], project: Path) -> dict:
+    """Health of one simple command."""
+    unchecked = {"kind": "inline", "ok": None, "note": "shell code; read it by hand"}
+    words = list(words)
+    while words and (re.match(r"[A-Za-z_][A-Za-z0-9_]*=", words[0])
+                     or os.path.basename(words[0]) in WRAPPERS):
+        words.pop(0)
+    if not words or words[0].startswith("-") or words[0] in SHELL_WORDS:
+        return unchecked
+    program, args = words[0], words[1:]
+    name = os.path.basename(program)
+    base = program_health(program, project)
+    if name in RUNNERS:
+        if base["ok"] is not True:
+            return base
+        if name in SCRIPT_RUNNERS:
+            for arg in args:
+                if SCRIPT_NAME.fullmatch(arg):
+                    found = file_health(arg, project, needs_exec=False)
+                    if found["ok"] is False:
+                        found.update(ok=None, note=f"`{arg}` not found; check what `{name}` runs")
+                    return found
+        return {"kind": "program", "ok": None, "path": base["path"],
+                "note": f"cannot tell what `{name}` runs"}
+    if name not in SHELLS_AND_PYTHON | OTHER_INTERPRETERS or base["ok"] is not True:
+        return base
+    inline = INLINE_CODE_FLAG if name in SHELLS_AND_PYTHON else INLINE_CODE_FLAG_OTHER
+    skip = False
+    for arg in args:
+        if skip:
+            skip = False
+        elif inline.fullmatch(arg):
+            return {"kind": "inline", "ok": True, "note": "inline script"}
+        elif arg == "-m" and name.startswith("python"):
+            return {"kind": "program", "ok": None, "path": base["path"],
+                    "note": "runs a Python module; not checked"}
+        elif arg in VALUE_FLAGS:
+            skip = True
+        elif not arg.startswith("-"):
+            return file_health(arg, project, needs_exec=False)
+    return {"kind": "inline", "ok": True, "note": "interpreter only"}
+
+
+def command_health(command: str, project: Path, home: Path, plugin_root: Path | None) -> dict:
+    """Say whether the thing a hook command runs is there and can run.
+
+    ok is True, False, or None for "cannot tell". A wrong "broken" sends the
+    user to fix a hook that works, so shell code gets None, not a guess.
+    """
+    unchecked = {"kind": "inline", "ok": None, "note": "shell code; read it by hand"}
+    expanded = expand(command, project, home, plugin_root)
+    if "`" in expanded:
+        return unchecked
+    try:
+        words, compound = first_command(expanded)
+    except ValueError:
+        return unchecked
+    health = words_health(words, project)
+    # In `x.sh || true` the script is still worth checking. Anything else in a
+    # longer line says little about the line as a whole.
+    if compound and health["kind"] != "script":
+        return unchecked
+    return health
+
+
+def names_script(command: str, name: str) -> bool:
+    """True if the command names this file, not one that only ends the same way."""
+    return re.search(rf"(?<![\w.\-]){re.escape(name)}(?![\w.\-])", command) is not None
 
 
 def parse_hooks(hooks_obj, source: str, file: Path, project: Path, home: Path,
@@ -297,12 +374,44 @@ def settings_hooks(project: Path, home: Path):
     return rows, notes, enabled_plugins
 
 
+def installed_plugin_roots(project: Path, home: Path) -> dict[str, list[Path]]:
+    """Plugin key -> folders in use here, from installed_plugins.json."""
+    data, _ = load_json(home / ".claude" / "plugins" / "installed_plugins.json")
+    plugins = data.get("plugins") if isinstance(data, dict) else None
+    out = {}
+    for key, entries in (plugins.items() if isinstance(plugins, dict) else ()):
+        usable = [e for e in (entries if isinstance(entries, list) else [entries])
+                  if isinstance(e, dict) and e.get("installPath")]
+        here = [e for e in usable if not e.get("projectPath")
+                or Path(e["projectPath"]).resolve() in (project, *project.parents)]
+        roots = [Path(e["installPath"]) for e in here or usable]
+        roots = [r for r in roots if r.is_dir()]
+        if roots:
+            out[key] = roots
+    return out
+
+
 def plugin_hooks(project: Path, home: Path, enabled_plugins: dict) -> list[dict]:
     """Hooks that installed plugins ship in hooks/hooks.json."""
     rows = []
     root = home / ".claude" / "plugins"
     if not root.is_dir():
         return rows
+
+    def add(plugin_root: Path, name: str, enabled: bool | None) -> None:
+        path = plugin_root / "hooks" / "hooks.json"
+        data, error = load_json(path)
+        if not error and isinstance(data, dict):
+            rows.extend(parse_hooks(data.get("hooks", data), f"plugin:{name}", path,
+                                    project, home, plugin_root, enabled))
+
+    # Old versions stay in the cache. Where the install list names the version
+    # in use, read only that one.
+    installed = installed_plugin_roots(project, home)
+    for key, roots in installed.items():
+        enabled = bool(enabled_plugins[key]) if key in enabled_plugins else None
+        for plugin_root in roots:
+            add(plugin_root, key, enabled)
     base_depth = len(root.parts)
     for dirpath, dirnames, filenames in os.walk(root):
         here = Path(dirpath)
@@ -311,14 +420,9 @@ def plugin_hooks(project: Path, home: Path, enabled_plugins: dict) -> list[dict]
             continue
         dirnames[:] = [d for d in dirnames if d not in ("node_modules", ".git")]
         if here.name == "hooks" and "hooks.json" in filenames:
-            path = here / "hooks.json"
-            data, error = load_json(path)
-            if error or not isinstance(data, dict):
-                continue
-            plugin_root = here.parent
-            name, enabled = plugin_identity(plugin_root, root, enabled_plugins)
-            rows += parse_hooks(data.get("hooks", data), f"plugin:{name}", path,
-                                project, home, plugin_root, enabled)
+            name, enabled = plugin_identity(here.parent, root, enabled_plugins)
+            if name not in installed:
+                add(here.parent, name, enabled)
     return rows
 
 
@@ -356,20 +460,45 @@ def frontmatter_hooks(paths: list[Path]) -> list[dict]:
     rows = []
     for path in paths:
         fm, _ = frontmatter(read_text(path))
-        if not fm:
-            continue
         lines = fm.splitlines()
         for i, line in enumerate(lines):
-            if re.match(r"^hooks:\s*($|#)", line):
-                block = []
-                for nxt in lines[i + 1:]:
-                    if nxt.strip() and not nxt.startswith((" ", "\t")):
-                        break
+            if not re.match(r"^hooks:\s*($|#)", line):
+                continue
+            block = []
+            for nxt in lines[i + 1:]:
+                if nxt.strip() and not nxt.startswith((" ", "\t")):
+                    break
+                if not nxt.lstrip().startswith("#"):
                     block.append(nxt)
-                events = re.findall(r"^\s{1,4}([A-Za-z]+):\s*$", "\n".join(block), re.M)
-                rows.append({"file": str(path), "events": events,
-                             "block": "\n".join(block).rstrip()})
-                break
+            # Event names sit at the first indent level; deeper keys are not events.
+            indent = next((re.match(r"\s*", x).group(0) for x in block if x.strip()), "")
+            handlers = []
+            for text in block:
+                event = re.match(rf"{indent}([A-Za-z]+):", text)
+                if event:
+                    handlers.append({"event": event.group(1), "text": ""})
+                if handlers:
+                    handlers[-1]["text"] += text + "\n"
+            rows.append({"file": str(path), "events": [h["event"] for h in handlers],
+                         "handlers": handlers, "block": "\n".join(block).rstrip()})
+            break
+    return rows
+
+
+def frontmatter_rows(found: list[dict], project: Path, home: Path) -> list[dict]:
+    """Frontmatter hooks in the shape of settings rows, to match script names against.
+
+    `command` holds the raw YAML of the event: enough to see which script it names.
+    """
+    rows = []
+    for f in found:
+        path = Path(f["file"])
+        name = path.parent.name if path.name == "SKILL.md" else path.stem
+        loaded = any(base / ".claude" in path.parents for base in (project, home))
+        when = "only while it is active" if loaded else "only once it is installed and active"
+        for h in f["handlers"]:
+            rows.append({"source": f"frontmatter of `{name}` ({when})", "event": h["event"],
+                         "matcher": "", "command": h["text"]})
     return rows
 
 
@@ -473,10 +602,17 @@ def scripts_on_disk(project: Path, home: Path, rows: list[dict]) -> list[dict]:
                 entry.update(status="registered", by=f'{r["source"]} {r["event"]}'
                              + (f' [{r["matcher"]}]' if r["matcher"] else ""))
             else:
-                same_name = [(r, c) for r, c in commands if path.name in c]
-                if same_name:
+                same_name = [(r, c) for r, c in commands if names_script(c, path.name)]
+                same_path = [r for r, c in same_name
+                             if str(path) in re.sub(r"[\"'\\]", "", c)]
+                if same_path:
+                    r = same_path[0]
+                    entry.update(status="registered", by=f'{r["source"]} {r["event"]}'
+                                 + (f' [{r["matcher"]}]' if r["matcher"] else ""))
+                elif same_name:
                     r, _ = same_name[0]
-                    other = r.get("health", {}).get("path")
+                    health = r.get("health", {})
+                    other = health.get("path") if health.get("kind") == "script" else None
                     entry.update(status="same name registered from another path",
                                  by=f'{r["source"]} {r["event"]}', other=other)
                     if other and Path(other).is_file():
@@ -488,33 +624,45 @@ def scripts_on_disk(project: Path, home: Path, rows: list[dict]) -> list[dict]:
 
 
 def hook_claims(files: list[Path], rows: list[dict], project: Path, home: Path) -> list[dict]:
-    """Lines that name a hook script, and whether that script is registered."""
+    """Files that name a hook script, and whether that script is registered.
+
+    One entry per script and file, at the first line that names it. Every line
+    that names it is compared with the event the hook is really on.
+    """
     commands = [(r, expand(r["command"], project, home, None)) for r in rows if r.get("command")]
     out = []
     for path in files:
-        seen = set()
+        entries = {}
         for num, line in enumerate(read_text(path).splitlines(), 1):
+            claimed = [e for e in KNOWN_EVENTS if re.search(rf"\b{e}\b", line)]
             for match in SCRIPT_MENTION.finditer(line):
-                mention = match.group(0)
-                name = os.path.basename(mention)
-                if name in seen:
-                    continue
-                seen.add(name)
-                hits = [r for r, c in commands if name in c]
-                claimed = [e for e in KNOWN_EVENTS if re.search(rf"\b{e}\b", line)]
-                entry = {
-                    "file": str(path), "line": num, "script": mention,
-                    "claimed_events": claimed,
-                    "registered": bool(hits),
-                    "registered_as": [
-                        f'{r["source"]} {r["event"]}' + (f' [{r["matcher"]}]' if r["matcher"] else "")
-                        for r in hits
-                    ],
-                }
-                if hits and claimed:
-                    real = {r["event"] for r in hits}
-                    entry["event_mismatch"] = not (real & set(claimed))
-                out.append(entry)
+                name = os.path.basename(match.group(0))
+                if name not in entries:
+                    hits = [r for r, c in commands if names_script(c, name)]
+                    health = [r.get("health") or {} for r in hits]
+                    broken = bool(hits) and all(h.get("ok") is False for h in health)
+                    entries[name] = {
+                        "file": str(path), "line": num, "script": match.group(0),
+                        "claimed_events": [],
+                        "registered": bool(hits),
+                        "registered_as": [
+                            f'{r["source"]} {r["event"]}'
+                            + (f' [{r["matcher"]}]' if r["matcher"] else "")
+                            for r in hits
+                        ],
+                        "broken": health[0]["note"] if broken else None,
+                        "event_mismatch": False,
+                        "mismatches": [],
+                        "_real": {r["event"] for r in hits},
+                    }
+                entry = entries[name]
+                entry["claimed_events"] += [e for e in claimed if e not in entry["claimed_events"]]
+                if entry["registered"] and claimed and not entry["_real"] & set(claimed):
+                    entry["event_mismatch"] = True
+                    entry["mismatches"].append({"line": num, "events": claimed})
+        for entry in entries.values():
+            del entry["_real"]
+            out.append(entry)
     return out
 
 
@@ -561,11 +709,15 @@ def expand_targets(targets: list[str]) -> list[Path]:
         if path.is_file():
             files.append(path)
         elif path.is_dir():
+            before = len(files)
             for sub in sorted(path.rglob("*")):
+                # Only folders inside the target count, not the ones above it.
+                inside = sub.relative_to(path).parts
                 if sub.is_file() and sub.suffix.lower() in (".md", ".mdc", ".txt", ".yml", ".yaml") \
-                        and "node_modules" not in sub.parts and ".git" not in sub.parts \
-                        and "evals" not in sub.parts:
+                        and not {"node_modules", ".git", "evals"} & set(inside):
                     files.append(sub)
+            if len(files) == before:
+                print(f"warning: no text files to scan in: {raw}", file=sys.stderr)
         else:
             print(f"warning: target not found: {raw}", file=sys.stderr)
     return files
@@ -610,14 +762,16 @@ def build(project: Path, home: Path, targets: list[str], all_plugins: bool = Fal
             problems.append(f"{where}: no matcher on a hot event, so `{r['command']}` runs on "
                             "every tool call. Fine if it is fast and meant to; check.")
     problems += shared_file_problems(project, rows)
+    in_frontmatter = frontmatter_hooks(claim_files)
+    all_rows = rows + frontmatter_rows(in_frontmatter, project, home)
     return {
         "project": str(project),
         "home": str(home),
         "notes": notes,
         "registered": rows,
-        "frontmatter_hooks": frontmatter_hooks(skill_files + target_files),
-        "scripts_on_disk": scripts_on_disk(project, home, rows),
-        "claims": hook_claims(claim_files, rows, project, home),
+        "frontmatter_hooks": in_frontmatter,
+        "scripts_on_disk": scripts_on_disk(project, home, all_rows),
+        "claims": hook_claims(claim_files, all_rows, project, home),
         "problems": problems,
         "targets": [str(p) for p in target_files],
         "signals": rule_signals(target_files),
@@ -704,8 +858,11 @@ def render(inv: dict) -> str:
         for c in inv["claims"]:
             if c["registered"]:
                 state = "yes: " + ", ".join(c["registered_as"])
-                if c.get("event_mismatch"):
-                    state += f" (**file says {', '.join(c['claimed_events'])}**)"
+                if c["broken"]:
+                    state = f"yes, but **BROKEN: {c['broken']}**: " + ", ".join(c["registered_as"])
+                for m in c["mismatches"]:
+                    state += f" (**line {m['line']} says {', '.join(m['events'])}**)"
+                state = state.replace("|", "\\|")
             else:
                 state = "**NO**"
                 if c["claimed_events"]:

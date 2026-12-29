@@ -90,7 +90,7 @@ edit miss, because the text it remembers is gone. Mention it.
 INPUT=$(cat)
 [ "$(printf '%s' "$INPUT" | jq -r '.stop_hook_active // false')" = "true" ] && exit 0   # loop guard
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
-git diff --quiet && git diff --cached --quiet && exit 0     # nothing changed: a question turn
+CHANGES=$(git status --porcelain) && [ -z "$CHANGES" ] && exit 0   # nothing changed, new files included
 if ! OUT=$(make lint 2>&1); then
   printf '%s\n' "make lint fails. Fix it before you finish:" "$(printf '%s' "$OUT" | tail -20)" >&2
   exit 2

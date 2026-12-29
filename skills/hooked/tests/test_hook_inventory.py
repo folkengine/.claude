@@ -206,6 +206,106 @@ class InventoryCase(unittest.TestCase):
         self.fake_git(tracked=("settings.json", "guard.sh"))
         self.assertEqual(self.inventory()["problems"], [])
 
+    def health(self, command: str) -> dict:
+        self.settings(self.project / ".claude/settings.json", {"Stop": [self.handler(command)]})
+        return self.inventory()["registered"][0]["health"]
+
+    def test_working_commands_are_not_called_broken(self):
+        self.path_prefix = str(self.tmp / "bin") + os.pathsep
+        for name in ("npx", "uv", "node"):
+            self.write(self.tmp / "bin" / name, "#!/bin/sh\n", executable=True)
+        self.write(self.project / "x.js", "")
+        self.write(self.project / "s.py", "")
+        for command in (
+            "f=$(jq -r '.tool_input.file_path') && npx prettier --write \"$f\"",
+            'f="$(jq -r .x)"; echo "$f"',
+            "f=`jq -r .x` && echo $f",
+            "npx prettier --write .",
+            "python3 -m some_module",
+            "python3 -c 'print(1)'",
+            "bash -lc 'no-such-program here'",
+            "node x.js",
+            "uv run --with pkg s.py",
+            "if [ -f a ]; then echo b; fi",
+            "f() { echo hi; }; f",
+            "cd sub && ./run.sh",
+        ):
+            with self.subTest(command):
+                self.assertIsNot(self.health(command)["ok"], False)
+
+    def test_broken_commands_are_still_called_broken(self):
+        for command in (
+            "no-such-program-xyz --flag",
+            "python3 gone.py",
+            "bash -e .claude/hooks/gone.sh",
+            "$CLAUDE_PROJECT_DIR/.claude/hooks/gone.sh || true",
+            "X=1 $CLAUDE_PROJECT_DIR/.claude/hooks/gone.sh 2>/dev/null",
+        ):
+            with self.subTest(command):
+                self.assertIs(self.health(command)["ok"], False)
+
+    def test_missing_script_in_a_project_path_with_a_space(self):
+        self.project = self.tmp / "with space"
+        health = self.health('"$CLAUDE_PROJECT_DIR"/.claude/hooks/gone.sh')
+        self.assertIs(health["ok"], False)
+        self.assertEqual(health["note"], "file is missing")
+
+    def test_name_that_is_the_end_of_another_name(self):
+        for name in ("guard.sh", "freeze-guard.sh"):
+            self.write(self.project / ".claude/hooks" / name, "#!/bin/sh\n", executable=True)
+        self.settings(self.project / ".claude/settings.json", {
+            "PreToolUse": [self.handler("$CLAUDE_PROJECT_DIR/.claude/hooks/freeze-guard.sh", "Bash")]})
+        self.write(self.project / "CLAUDE.md", "The hook .claude/hooks/guard.sh blocks it.\n")
+        inv = self.inventory()
+        status = {Path(e["path"]).name: e["status"] for e in inv["scripts_on_disk"]}
+        self.assertEqual(status, {"guard.sh": "NOT REGISTERED", "freeze-guard.sh": "registered"})
+        self.assertFalse(inv["claims"][0]["registered"])
+
+    def test_script_registered_in_skill_frontmatter(self):
+        self.write(self.project / ".claude/hooks/guard.sh", "#!/bin/sh\n", executable=True)
+        skill = self.write(self.project / ".claude/skills/ro/SKILL.md",
+                           "---\nname: ro\nhooks:\n  PreToolUse:\n  - matcher: Bash\n    hooks:\n"
+                           "    - type: command\n"
+                           "      command: '\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard.sh'\n---\n\n"
+                           "The PreToolUse hook .claude/hooks/guard.sh blocks it.\n")
+        inv = self.inventory(str(skill))
+        (found,) = inv["frontmatter_hooks"]
+        self.assertEqual(found["events"], ["PreToolUse"])
+        self.assertEqual(inv["scripts_on_disk"][0]["status"], "registered")
+        self.assertIn("only while it is active", inv["scripts_on_disk"][0]["by"])
+        self.assertTrue(inv["claims"][0]["registered"])
+        self.assertFalse(inv["claims"][0]["event_mismatch"])
+
+    def test_claim_checks_every_line_and_shows_a_broken_hook(self):
+        self.settings(self.project / ".claude/settings.json", {
+            "PostToolUse": [self.handler("$CLAUDE_PROJECT_DIR/hooks/g.sh", "Bash")]})
+        self.write(self.project / "CLAUDE.md",
+                   "See hooks/g.sh.\n\nThe PreToolUse hook hooks/g.sh blocks it.\n")
+        (claim,) = self.inventory()["claims"]
+        self.assertEqual(claim["line"], 1)
+        self.assertEqual(claim["mismatches"], [{"line": 3, "events": ["PreToolUse"]}])
+        self.assertEqual(claim["broken"], "file is missing")
+        self.assertIn("BROKEN: file is missing", self.run_script().stdout.split("## 4.")[1])
+
+    def test_folder_target_below_a_folder_named_evals(self):
+        target = self.tmp / "evals/proj"
+        self.write(target / "a.md", "Never push.\n")
+        self.write(target / "evals/b.md", "Never push.\n")
+        self.assertEqual([Path(t).name for t in self.inventory(str(target))["targets"]], ["a.md"])
+
+    def test_plugin_health_comes_from_the_installed_version(self):
+        cache = self.home / ".claude/plugins/cache/m/p"
+        for version in ("1.0.0", "2.0.0", "3.0.0"):
+            self.write(cache / version / "hooks/hooks.json", json.dumps(
+                {"hooks": {"Stop": [self.handler("${CLAUDE_PLUGIN_ROOT}/x.sh")]}}))
+        self.write(cache / "2.0.0/x.sh", "#!/bin/sh\n", executable=True)
+        self.write(self.home / ".claude/settings.json", json.dumps({"enabledPlugins": {"p@m": True}}))
+        for version, ok in (("1.0.0", False), ("2.0.0", True), ("3.0.0", False)):
+            self.write(self.home / ".claude/plugins/installed_plugins.json", json.dumps(
+                {"version": 2, "plugins": {"p@m": [{"scope": "user", "installPath": str(cache / version)}]}}))
+            (row,) = self.inventory()["registered"]
+            self.assertIs(row["health"]["ok"], ok, version)
+
     def test_markdown_output_and_nothing_written(self):
         self.write(self.home / ".claude/hooks/guard.sh", "#!/bin/sh\n", executable=True)
         before = sorted(str(p) for p in self.tmp.rglob("*"))
