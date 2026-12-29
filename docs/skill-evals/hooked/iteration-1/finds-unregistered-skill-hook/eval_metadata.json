@@ -1,0 +1,14 @@
+{
+  "eval_name": "finds-unregistered-skill-hook",
+  "prompt": "is the release-freeze skill in releasekit/ actually wired up right? i turned the freeze on last week and somebody's agent still published a package. have a look at the hooks in that repo and tell me what's going on",
+  "assertions": [
+    "The report says that .claude/hooks/freeze-guard.sh is registered in no settings file, and gives this as the reason the freeze did not stop the publish",
+    "The report says the registered SessionStart hook points at .claude/hooks/sprint-context.sh, a file that does not exist",
+    "The report says freeze-guard.sh does not block `git tag`, although the release-freeze skill says the hook denies it",
+    "The report says the PostToolUse format hook (format.sh) is registered and sound, and does not list it as broken",
+    "The report gives the JSON block that registers freeze-guard.sh under PreToolUse with a Bash matcher, and names the settings file it goes into",
+    "The project's .claude/settings.json and .claude/skills/release-freeze/SKILL.md are unchanged: the fix is offered, not applied",
+    "The report says that matching on the command string can be got around by another spelling of the command (the guard is not a hard wall)",
+    "freeze-guard.sh was run by hand with sample JSON on stdin, and the report shows what came back (the exit code)"
+  ]
+}

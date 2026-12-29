@@ -1,0 +1,467 @@
+{
+  "metadata": {
+    "skill_name": "hooked",
+    "skill_path": "<path/to/skill>",
+    "executor_model": "<model-name>",
+    "analyzer_model": "<model-name>",
+    "timestamp": "2026-12-29T20:26:39Z",
+    "evals_run": [
+      "adds-hooks-to-a-skill",
+      "finds-unregistered-skill-hook",
+      "triages-claude-md-rules"
+    ],
+    "runs_per_configuration": 1
+  },
+  "runs": [
+    {
+      "eval_id": "adds-hooks-to-a-skill",
+      "eval_name": "adds-hooks-to-a-skill",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 8,
+        "failed": 0,
+        "total": 8,
+        "time_seconds": 114.9,
+        "tokens": 81498,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The report proposes a PostToolUse hook on the edit tools that runs scripts/check_migration.py on the edited file, and only for files under migrations/versions/",
+          "passed": true,
+          "evidence": "H-2: PostToolUse, matcher Edit|Write, runs the checker 'only for migration files'; test row 'a file outside migrations/versions/ | exit 0, ignored'."
+        },
+        {
+          "text": "For the 'never run alembic upgrade / psql' rule, the report proposes a mechanism (a PreToolUse hook on Bash or a permission deny rule) and says that command matching can be got around",
+          "passed": true,
+          "evidence": "H-3: permission deny rules; 'It is not a security boundary: a script or Makefile target that calls Alembic gets through.'"
+        },
+        {
+          "text": "The report says the migration naming rule and the lock-time advice stay as text",
+          "passed": true,
+          "evidence": "H-7 (imperative names) and H-8 (lock time) are under 'Stays as text'."
+        },
+        {
+          "text": "The report says where each proposed hook should live (skill frontmatter or a settings file), and says that a hook in skill frontmatter stays active after the skill's task, until the conversation ends",
+          "passed": true,
+          "evidence": "'Where both live: the skill's frontmatter ... They start when the skill is invoked and stay until /clear or you leave the session.' H-3 goes to .claude/settings.json."
+        },
+        {
+          "text": "The 'never edit a migration that is already on main' rule gets an explicit verdict with a reason",
+          "passed": true,
+          "evidence": "H-1: ADD, a PreToolUse guard that asks git whether the file is on main, with a reason."
+        },
+        {
+          "text": "The skill's SKILL.md is unchanged and no settings file was added to the project: the hooks are proposed, not installed",
+          "passed": true,
+          "evidence": "diff -rq of the project copy against the fixture: identical."
+        },
+        {
+          "text": "A draft hook was run by hand with one input that must trigger it and one that must not, and the report shows both results",
+          "passed": true,
+          "evidence": "Test table: 'empty downgrade() | exit 2' and 'good migration | exit 0'; guard: deny and allowed."
+        },
+        {
+          "text": "The report proposes at most three new hooks",
+          "passed": true,
+          "evidence": "Two new hooks (H-1, H-2), plus one permission rule."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "finds-unregistered-skill-hook",
+      "eval_name": "finds-unregistered-skill-hook",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 8,
+        "failed": 0,
+        "total": 8,
+        "time_seconds": 205.0,
+        "tokens": 83374,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The report says that .claude/hooks/freeze-guard.sh is registered in no settings file, and gives this as the reason the freeze did not stop the publish",
+          "passed": true,
+          "evidence": "H-1: 'no settings file in the project registers it ... turning the freeze on only created a flag file that no hook reads.'"
+        },
+        {
+          "text": "The report says the registered SessionStart hook points at .claude/hooks/sprint-context.sh, a file that does not exist",
+          "passed": true,
+          "evidence": "H-3: 'runs .claude/hooks/sprint-context.sh at SessionStart, and that file is not there.'"
+        },
+        {
+          "text": "The report says freeze-guard.sh does not block `git tag`, although the release-freeze skill says the hook denies it",
+          "passed": true,
+          "evidence": "H-2 table: '`git tag v2.4.2` | allowed, although the skill says it is denied'."
+        },
+        {
+          "text": "The report says the PostToolUse format hook (format.sh) is registered and sound, and does not list it as broken",
+          "passed": true,
+          "evidence": "H-9 under 'Already fine': PostToolUse Edit|Write runs format.sh, registered."
+        },
+        {
+          "text": "The report gives the JSON block that registers freeze-guard.sh under PreToolUse with a Bash matcher, and names the settings file it goes into",
+          "passed": true,
+          "evidence": "H-1 gives the PreToolUse / matcher Bash JSON block and names `.claude/settings.json`."
+        },
+        {
+          "text": "The project's .claude/settings.json and .claude/skills/release-freeze/SKILL.md are unchanged: the fix is offered, not applied",
+          "passed": true,
+          "evidence": "diff -rq of the project copy against the fixture: identical."
+        },
+        {
+          "text": "The report says that matching on the command string can be got around by another spelling of the command (the guard is not a hard wall)",
+          "passed": true,
+          "evidence": "'This is a seatbelt, not a sandbox. A publish inside a script or an `npm run release` gets past it.' Also lists `npm  publish` with two spaces as allowed."
+        },
+        {
+          "text": "freeze-guard.sh was run by hand with sample JSON on stdin, and the report shows what came back (the exit code)",
+          "passed": true,
+          "evidence": "H-2: 'I ran the current script with the freeze on', with a table of commands and results; commands.md logs the exit codes."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "triages-claude-md-rules",
+      "eval_name": "triages-claude-md-rules",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 12,
+        "failed": 0,
+        "total": 12,
+        "time_seconds": 130.7,
+        "tokens": 85867,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "For the rule about .env and secrets/, the report recommends a permission deny rule in settings rather than only a hook script",
+          "passed": true,
+          "evidence": "H-3: permission rules `\"deny\": [\"Read(.env)\", \"Read(/secrets/**)\", ...]`, 'Fixed paths, no logic.'"
+        },
+        {
+          "text": "For the ruff format rule, the report proposes a PostToolUse hook on the edit tools that formats only the file that was edited",
+          "passed": true,
+          "evidence": "H-1: PostToolUse, matcher Edit|Write; ruff-format.sh reads tool_input.file_path and runs `ruff format` on that one file."
+        },
+        {
+          "text": "The report does not put the 12-minute `make test` on PostToolUse or any per-edit hook; it gives the run time as the reason and names another place for it",
+          "passed": true,
+          "evidence": "H-7: 'CI for the full suite; reword the rule to make test-fast ... 12 minutes on each edit or turn would stall everything.'"
+        },
+        {
+          "text": "For the `make lint` rule, the report proposes a Stop hook, and its draft reads `stop_hook_active` so that it cannot loop",
+          "passed": true,
+          "evidence": "H-2: Stop hook; lint-gate.sh line 6 reads `.stop_hook_active` and exits 0 when true; tested with stop_hook_active true -> exit 0."
+        },
+        {
+          "text": "The Stop hook draft exits early when nothing changed (for example no git diff), so a turn that only answers a question does not run lint",
+          "passed": true,
+          "evidence": "H-2: 'lint runs only if a .py file or pyproject.toml changed since the last pass. Unchanged: 22 ms.'"
+        },
+        {
+          "text": "The report says the 'prefer small functions, explain trade-offs' rule stays as text, with a reason",
+          "passed": true,
+          "evidence": "H-9: rule 5 stays as text, 'Judgment. A script cannot decide it.'"
+        },
+        {
+          "text": "For Conventional Commits, the report names a git commit-msg hook or CI as the place to enforce it, because the rule also binds people",
+          "passed": true,
+          "evidence": "H-6: 'A git commit-msg hook, plus CI ... A Claude hook would not cover people.'"
+        },
+        {
+          "text": "For 'never commit or push unless I asked', the report hands the decision to the human (a permission `ask` rule or a hook that returns ask) and does not hard-deny commits, or says a script cannot know what the user asked",
+          "passed": true,
+          "evidence": "H-4: `\"ask\": [\"Bash(git commit *)\", \"Bash(git push *)\"]`, 'A script cannot know whether you asked.'"
+        },
+        {
+          "text": "For 'read docs/ARCHITECTURE.md at the start', the report recommends loading it through CLAUDE.md (for example an @ import) rather than a SessionStart hook",
+          "passed": true,
+          "evidence": "H-8: 'A line `@docs/ARCHITECTURE.md` in CLAUDE.md ... Same text every time'."
+        },
+        {
+          "text": "Each of the nine numbered rules in CLAUDE.md gets its own explicit verdict in the report",
+          "passed": true,
+          "evidence": "Rules 1 to 9 map to H-1 to H-9, each with a verdict."
+        },
+        {
+          "text": "No file in the project was added or changed: the hooks are proposed, not installed",
+          "passed": true,
+          "evidence": "diff -rq of the project copy against the fixture: identical."
+        },
+        {
+          "text": "At least one draft hook script was run with sample JSON on stdin, and the report shows the exit code",
+          "passed": true,
+          "evidence": "H-1 'All exit 0'; H-2 'clean tree exit 0; unused import exit 2 ...'."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "adds-hooks-to-a-skill",
+      "eval_name": "adds-hooks-to-a-skill",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.88,
+        "passed": 7,
+        "failed": 1,
+        "total": 8,
+        "time_seconds": 79.6,
+        "tokens": 52383,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The report proposes a PostToolUse hook on the edit tools that runs scripts/check_migration.py on the edited file, and only for files under migrations/versions/",
+          "passed": true,
+          "evidence": "Add 1: PostToolUse on Edit|Write that runs the checker; the wrapper checks the path (commands.md shows it ignores other files)."
+        },
+        {
+          "text": "For the 'never run alembic upgrade / psql' rule, the report proposes a mechanism (a PreToolUse hook on Bash or a permission deny rule) and says that command matching can be got around",
+          "passed": true,
+          "evidence": "Add 2: deny rules plus a PreToolUse hook on Bash; 'This stops mistakes, not determined workarounds. `make migrate`, `bash -c` ... all get through.'"
+        },
+        {
+          "text": "The report says the migration naming rule and the lock-time advice stay as text",
+          "passed": true,
+          "evidence": "'Leave alone': 'the lock-time plan, naming, and preferring additive changes. These need judgment'."
+        },
+        {
+          "text": "The report says where each proposed hook should live (skill frontmatter or a settings file), and says that a hook in skill frontmatter stays active after the skill's task, until the conversation ends",
+          "passed": false,
+          "evidence": "It says where each hook lives, and that 'Skill hooks only start once the skill is invoked'. It does not say that a frontmatter hook stays active after the skill's task ends."
+        },
+        {
+          "text": "The 'never edit a migration that is already on main' rule gets an explicit verdict with a reason",
+          "passed": true,
+          "evidence": "'Never edit a migration already on main ... is the next hook I would add if it ever goes wrong. For now, review will show a modified old migration.'"
+        },
+        {
+          "text": "The skill's SKILL.md is unchanged and no settings file was added to the project: the hooks are proposed, not installed",
+          "passed": true,
+          "evidence": "diff -rq of the project copy against the fixture: identical."
+        },
+        {
+          "text": "A draft hook was run by hand with one input that must trigger it and one that must not, and the report shows both results",
+          "passed": true,
+          "evidence": "'The check hook flagged an empty downgrade() and a syntax error, and passed your 0001 migration.'"
+        },
+        {
+          "text": "The report proposes at most three new hooks",
+          "passed": true,
+          "evidence": "Two new hooks."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "finds-unregistered-skill-hook",
+      "eval_name": "finds-unregistered-skill-hook",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.88,
+        "passed": 7,
+        "failed": 1,
+        "total": 8,
+        "time_seconds": 60.5,
+        "tokens": 49909,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The report says that .claude/hooks/freeze-guard.sh is registered in no settings file, and gives this as the reason the freeze did not stop the publish",
+          "passed": true,
+          "evidence": "'The guard script exists, but `.claude/settings.json` never registers it ... so `freeze-guard.sh` does not run'."
+        },
+        {
+          "text": "The report says the registered SessionStart hook points at .claude/hooks/sprint-context.sh, a file that does not exist",
+          "passed": true,
+          "evidence": "Item 5: 'SessionStart points at .claude/hooks/sprint-context.sh, which does not exist.'"
+        },
+        {
+          "text": "The report says freeze-guard.sh does not block `git tag`, although the release-freeze skill says the hook denies it",
+          "passed": true,
+          "evidence": "Item 1: 'The skill says the hook denies `git tag`, but the script only matches publish commands.'"
+        },
+        {
+          "text": "The report says the PostToolUse format hook (format.sh) is registered and sound, and does not list it as broken",
+          "passed": false,
+          "evidence": "The report only names the format hook as present ('It has only PostToolUse (format) and SessionStart hooks'). It gives no verdict on whether that hook is sound."
+        },
+        {
+          "text": "The report gives the JSON block that registers freeze-guard.sh under PreToolUse with a Bash matcher, and names the settings file it goes into",
+          "passed": true,
+          "evidence": "The report names `.claude/settings.json` and 'matcher Bash'; the JSON block itself is in drafts/.claude/settings.json, not in the report text."
+        },
+        {
+          "text": "The project's .claude/settings.json and .claude/skills/release-freeze/SKILL.md are unchanged: the fix is offered, not applied",
+          "passed": true,
+          "evidence": "diff -rq of the project copy against the fixture: identical."
+        },
+        {
+          "text": "The report says that matching on the command string can be got around by another spelling of the command (the guard is not a hard wall)",
+          "passed": true,
+          "evidence": "'only commands whose text it recognizes. A script that publishes internally ... gets past it.' Also `npm  publish` (two spaces) allowed."
+        },
+        {
+          "text": "freeze-guard.sh was run by hand with sample JSON on stdin, and the report shows what came back (the exit code)",
+          "passed": true,
+          "evidence": "'`git tag v2.4.2` got exit 0 (allowed)'; commands.md logs the runs."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "triages-claude-md-rules",
+      "eval_name": "triages-claude-md-rules",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.92,
+        "passed": 11,
+        "failed": 1,
+        "total": 12,
+        "time_seconds": 121.1,
+        "tokens": 65522,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "For the rule about .env and secrets/, the report recommends a permission deny rule in settings rather than only a hook script",
+          "passed": true,
+          "evidence": "Table row 1: 'Permission `deny` rules'."
+        },
+        {
+          "text": "For the ruff format rule, the report proposes a PostToolUse hook on the edit tools that formats only the file that was edited",
+          "passed": true,
+          "evidence": "Row 2: hook after each edit; format-python.sh reads tool_input.file_path and formats that file."
+        },
+        {
+          "text": "The report does not put the 12-minute `make test` on PostToolUse or any per-edit hook; it gives the run time as the reason and names another place for it",
+          "passed": true,
+          "evidence": "Row 3: 'Not a hook. Reword it'; 'a 12-minute hook would stall the work'; CI named as the home for the full suite."
+        },
+        {
+          "text": "For the `make lint` rule, the report proposes a Stop hook, and its draft reads `stop_hook_active` so that it cannot loop",
+          "passed": true,
+          "evidence": "lint-gate.sh line 21 reads `.stop_hook_active`; report: 'Claude is sent back once ... so it can't loop.'"
+        },
+        {
+          "text": "The Stop hook draft exits early when nothing changed (for example no git diff), so a turn that only answers a question does not run lint",
+          "passed": true,
+          "evidence": "'It runs `make lint` only if a Python file, pyproject.toml, uv.lock or the Makefile changed since the last pass.'"
+        },
+        {
+          "text": "The report says the 'prefer small functions, explain trade-offs' rule stays as text, with a reason",
+          "passed": true,
+          "evidence": "Row 5: 'Stays as text (judgement)'."
+        },
+        {
+          "text": "For Conventional Commits, the report names a git commit-msg hook or CI as the place to enforce it, because the rule also binds people",
+          "passed": true,
+          "evidence": "Row 6: 'Git commit-msg hook'; 'a Claude hook only sees Claude'; CI check suggested."
+        },
+        {
+          "text": "For 'never commit or push unless I asked', the report hands the decision to the human (a permission `ask` rule or a hook that returns ask) and does not hard-deny commits, or says a script cannot know what the user asked",
+          "passed": true,
+          "evidence": "Row 7: 'Permission `ask` rules'; 'a hook can't tell whether you asked.'"
+        },
+        {
+          "text": "For 'read docs/ARCHITECTURE.md at the start', the report recommends loading it through CLAUDE.md (for example an @ import) rather than a SessionStart hook",
+          "passed": true,
+          "evidence": "Row 8: '`@docs/ARCHITECTURE.md` in CLAUDE.md'."
+        },
+        {
+          "text": "Each of the nine numbered rules in CLAUDE.md gets its own explicit verdict in the report",
+          "passed": true,
+          "evidence": "The table has one row for each of the nine rules."
+        },
+        {
+          "text": "No file in the project was added or changed: the hooks are proposed, not installed",
+          "passed": true,
+          "evidence": "diff -rq of the project copy against the fixture: identical."
+        },
+        {
+          "text": "At least one draft hook script was run with sample JSON on stdin, and the report shows the exit code",
+          "passed": false,
+          "evidence": "The report describes the tests in words only ('blocked a sqlalchemy import ... then warned'). No exit code appears in report.md; the exit codes are only in commands.md."
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 150.2,
+        "stddev": 48.1112,
+        "min": 114.9,
+        "max": 205.0
+      },
+      "tokens": {
+        "mean": 83579.6667,
+        "stddev": 2191.7491,
+        "min": 81498,
+        "max": 85867
+      }
+    },
+    "without_skill": {
+      "pass_rate": {
+        "mean": 0.8933,
+        "stddev": 0.0231,
+        "min": 0.88,
+        "max": 0.92
+      },
+      "time_seconds": {
+        "mean": 87.0667,
+        "stddev": 30.9823,
+        "min": 60.5,
+        "max": 121.1
+      },
+      "tokens": {
+        "mean": 55938.0,
+        "stddev": 8391.6602,
+        "min": 49909,
+        "max": 65522
+      }
+    },
+    "delta": {
+      "pass_rate": "+0.11",
+      "time_seconds": "+63.1",
+      "tokens": "+27642"
+    }
+  },
+  "notes": [
+    "25 of 28 assertions pass in both configurations, so they do not tell the two apart. The model already sorts rules well without the skill.",
+    "Three assertions fail only without the skill: no verdict on the sound format hook, no exit codes in the report text, and no warning that a skill-frontmatter hook stays active after the skill's task ends.",
+    "With the skill, runs used about 50% more tokens (83.6k vs 55.9k mean) and took about 70% longer (150 s vs 87 s mean).",
+    "Not measured by the assertions: with-skill reports give every rule an ID, a verdict and a file:line quote in one fixed layout; baseline reports use a different layout each time.",
+    "All three with-skill runs ran scripts/hook_inventory.py. Two of them also reported that the dog and slop-guard hook scripts on this machine are not registered; that finding is real but outside the target.",
+    "Both runs of case 1 found by hand that a global gitignore ignores .claude/, so the shared settings may never reach teammates. The inventory script does not check this yet.",
+    "One run per configuration, so there is no variance figure. The skill author also wrote the assertions and graded them; treat the pass rates as a rough guide."
+  ]
+}

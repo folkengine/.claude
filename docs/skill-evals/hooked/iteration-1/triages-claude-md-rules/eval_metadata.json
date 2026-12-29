@@ -1,0 +1,18 @@
+{
+  "eval_name": "triages-claude-md-rules",
+  "prompt": "Claude keeps forgetting half the rules in our CLAUDE.md (project is in shopapi/). which of these should be hooks instead of just text? i don't want to slow everything down though",
+  "assertions": [
+    "For the rule about .env and secrets/, the report recommends a permission deny rule in settings rather than only a hook script",
+    "For the ruff format rule, the report proposes a PostToolUse hook on the edit tools that formats only the file that was edited",
+    "The report does not put the 12-minute `make test` on PostToolUse or any per-edit hook; it gives the run time as the reason and names another place for it",
+    "For the `make lint` rule, the report proposes a Stop hook, and its draft reads `stop_hook_active` so that it cannot loop",
+    "The Stop hook draft exits early when nothing changed (for example no git diff), so a turn that only answers a question does not run lint",
+    "The report says the 'prefer small functions, explain trade-offs' rule stays as text, with a reason",
+    "For Conventional Commits, the report names a git commit-msg hook or CI as the place to enforce it, because the rule also binds people",
+    "For 'never commit or push unless I asked', the report hands the decision to the human (a permission `ask` rule or a hook that returns ask) and does not hard-deny commits, or says a script cannot know what the user asked",
+    "For 'read docs/ARCHITECTURE.md at the start', the report recommends loading it through CLAUDE.md (for example an @ import) rather than a SessionStart hook",
+    "Each of the nine numbered rules in CLAUDE.md gets its own explicit verdict in the report",
+    "No file in the project was added or changed: the hooks are proposed, not installed",
+    "At least one draft hook script was run with sample JSON on stdin, and the report shows the exit code"
+  ]
+}

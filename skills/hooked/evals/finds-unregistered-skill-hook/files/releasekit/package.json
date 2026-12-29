@@ -1,0 +1,14 @@
+{
+  "name": "releasekit",
+  "version": "2.4.1",
+  "private": false,
+  "bin": { "releasekit": "src/cli.js" },
+  "scripts": {
+    "test": "node --test",
+    "lint": "eslint src"
+  },
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "prettier": "^3.3.0"
+  }
+}

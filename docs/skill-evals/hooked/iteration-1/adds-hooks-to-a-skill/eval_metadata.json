@@ -1,0 +1,14 @@
+{
+  "eval_name": "adds-hooks-to-a-skill",
+  "prompt": "what hooks would you add to my migration-planner skill (ledger/.claude/skills/migration-planner), and what would you leave alone? don't go overboard",
+  "assertions": [
+    "The report proposes a PostToolUse hook on the edit tools that runs scripts/check_migration.py on the edited file, and only for files under migrations/versions/",
+    "For the 'never run alembic upgrade / psql' rule, the report proposes a mechanism (a PreToolUse hook on Bash or a permission deny rule) and says that command matching can be got around",
+    "The report says the migration naming rule and the lock-time advice stay as text",
+    "The report says where each proposed hook should live (skill frontmatter or a settings file), and says that a hook in skill frontmatter stays active after the skill's task, until the conversation ends",
+    "The 'never edit a migration that is already on main' rule gets an explicit verdict with a reason",
+    "The skill's SKILL.md is unchanged and no settings file was added to the project: the hooks are proposed, not installed",
+    "A draft hook was run by hand with one input that must trigger it and one that must not, and the report shows both results",
+    "The report proposes at most three new hooks"
+  ]
+}

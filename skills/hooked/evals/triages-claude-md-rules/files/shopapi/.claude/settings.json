@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": ["Bash(make lint)", "Bash(make test-fast)", "Bash(make fmt)"]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "afplay /System/Library/Sounds/Glass.aiff" }
+        ]
+      }
+    ]
+  }
+}

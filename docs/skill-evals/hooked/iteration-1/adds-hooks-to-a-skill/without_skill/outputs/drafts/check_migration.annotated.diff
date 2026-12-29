@@ -1,0 +1,13 @@
+--- a/scripts/check_migration.py
++++ b/scripts/check_migration.py
+@@ -12,8 +12,9 @@
+     tree = ast.parse(text)
+     found = []
+-    names = {node.targets[0].id for node in tree.body
+-             if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)}
++    targets = [node.targets[0] if isinstance(node, ast.Assign) else node.target
++               for node in tree.body if isinstance(node, (ast.Assign, ast.AnnAssign))]
++    names = {t.id for t in targets if isinstance(t, ast.Name)}
+     if "down_revision" not in names:
+         found.append("down_revision is missing")
+     downgrade = next((n for n in tree.body

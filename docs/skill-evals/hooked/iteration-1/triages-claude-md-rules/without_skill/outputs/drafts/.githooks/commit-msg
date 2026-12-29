@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Git hook (not a Claude hook), so it applies to people and agents alike.
+subject=$(grep -v '^#' "$1" | grep -m1 '[^[:space:]]')
+
+case "$subject" in
+  "Merge "* | "Revert "* | "fixup! "* | "squash! "* | "amend! "*) exit 0 ;;
+esac
+
+pattern='^(feat|fix|chore|docs|style|refactor|perf|test|build|ci|revert)(\([^)]+\))?!?: .+'
+[[ "$subject" =~ $pattern ]] && exit 0
+
+echo "Commit subject must follow Conventional Commits, e.g. 'fix: handle empty cart'." >&2
+exit 1

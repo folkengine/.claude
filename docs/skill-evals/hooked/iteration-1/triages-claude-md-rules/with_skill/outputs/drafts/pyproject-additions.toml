@@ -1,0 +1,11 @@
+# Append to pyproject.toml. Makes `make lint` reject DB imports in routes/.
+[tool.ruff.lint]
+extend-select = ["TID251"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"sqlalchemy".msg = "No SQL in routes/. Put the query in src/shopapi/repo/."
+"psycopg".msg = "No SQL in routes/. Put the query in src/shopapi/repo/."
+
+[tool.ruff.lint.per-file-ignores]
+# "!" means: ignore TID251 everywhere EXCEPT routes/.
+"!src/shopapi/routes/**.py" = ["TID251"]

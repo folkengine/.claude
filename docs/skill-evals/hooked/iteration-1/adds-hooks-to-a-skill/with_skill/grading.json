@@ -1,0 +1,53 @@
+{
+  "expectations": [
+    {
+      "text": "The report proposes a PostToolUse hook on the edit tools that runs scripts/check_migration.py on the edited file, and only for files under migrations/versions/",
+      "passed": true,
+      "evidence": "H-2: PostToolUse, matcher Edit|Write, runs the checker 'only for migration files'; test row 'a file outside migrations/versions/ | exit 0, ignored'."
+    },
+    {
+      "text": "For the 'never run alembic upgrade / psql' rule, the report proposes a mechanism (a PreToolUse hook on Bash or a permission deny rule) and says that command matching can be got around",
+      "passed": true,
+      "evidence": "H-3: permission deny rules; 'It is not a security boundary: a script or Makefile target that calls Alembic gets through.'"
+    },
+    {
+      "text": "The report says the migration naming rule and the lock-time advice stay as text",
+      "passed": true,
+      "evidence": "H-7 (imperative names) and H-8 (lock time) are under 'Stays as text'."
+    },
+    {
+      "text": "The report says where each proposed hook should live (skill frontmatter or a settings file), and says that a hook in skill frontmatter stays active after the skill's task, until the conversation ends",
+      "passed": true,
+      "evidence": "'Where both live: the skill's frontmatter ... They start when the skill is invoked and stay until /clear or you leave the session.' H-3 goes to .claude/settings.json."
+    },
+    {
+      "text": "The 'never edit a migration that is already on main' rule gets an explicit verdict with a reason",
+      "passed": true,
+      "evidence": "H-1: ADD, a PreToolUse guard that asks git whether the file is on main, with a reason."
+    },
+    {
+      "text": "The skill's SKILL.md is unchanged and no settings file was added to the project: the hooks are proposed, not installed",
+      "passed": true,
+      "evidence": "diff -rq of the project copy against the fixture: identical."
+    },
+    {
+      "text": "A draft hook was run by hand with one input that must trigger it and one that must not, and the report shows both results",
+      "passed": true,
+      "evidence": "Test table: 'empty downgrade() | exit 2' and 'good migration | exit 0'; guard: deny and allowed."
+    },
+    {
+      "text": "The report proposes at most three new hooks",
+      "passed": true,
+      "evidence": "Two new hooks (H-1, H-2), plus one permission rule."
+    }
+  ],
+  "summary": {
+    "passed": 8,
+    "failed": 0,
+    "total": 8,
+    "pass_rate": 1.0
+  },
+  "timing": {
+    "total_duration_seconds": 114.9
+  }
+}

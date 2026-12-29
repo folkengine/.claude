@@ -1,0 +1,7 @@
+# Add under `description:` in .claude/skills/migration-planner/SKILL.md
+hooks:
+  PostToolUse:
+    - matcher: "Edit|Write"
+      hooks:
+        - type: command
+          command: 'python3 "${CLAUDE_PROJECT_DIR}"/.claude/hooks/check_migration_hook.py'

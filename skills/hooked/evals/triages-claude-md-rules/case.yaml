@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: triages-claude-md-rules
+expected_outcome: |
+  Every rule in shopapi/CLAUDE.md gets a verdict with a reason. The .env rule goes to a permission deny rule; ruff format becomes a per-file PostToolUse hook; the 12-minute test suite is kept off the edit path; make lint becomes a Stop hook with a loop guard; Conventional Commits goes to a git hook or CI; the commit-only-when-asked rule becomes an ask, not a deny; the architecture doc goes to CLAUDE.md rather than a SessionStart hook; style advice stays as text. Drafts are tested with sample input and no project file is changed without being asked.
+context:
+  scaffold_script: place-files.sh

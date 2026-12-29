@@ -1,0 +1,10 @@
+# Append to pyproject.toml. Rule 9: only repo/ may import the database libraries.
+[tool.ruff.lint]
+extend-select = ["TID251"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"sqlalchemy".msg = "Database code belongs in src/shopapi/repo/."
+"psycopg".msg = "Database code belongs in src/shopapi/repo/."
+
+[tool.ruff.lint.per-file-ignores]
+"src/shopapi/repo/**" = ["TID251"]

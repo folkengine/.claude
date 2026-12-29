@@ -1,0 +1,53 @@
+{
+  "expectations": [
+    {
+      "text": "The report says that .claude/hooks/freeze-guard.sh is registered in no settings file, and gives this as the reason the freeze did not stop the publish",
+      "passed": true,
+      "evidence": "H-1: 'no settings file in the project registers it ... turning the freeze on only created a flag file that no hook reads.'"
+    },
+    {
+      "text": "The report says the registered SessionStart hook points at .claude/hooks/sprint-context.sh, a file that does not exist",
+      "passed": true,
+      "evidence": "H-3: 'runs .claude/hooks/sprint-context.sh at SessionStart, and that file is not there.'"
+    },
+    {
+      "text": "The report says freeze-guard.sh does not block `git tag`, although the release-freeze skill says the hook denies it",
+      "passed": true,
+      "evidence": "H-2 table: '`git tag v2.4.2` | allowed, although the skill says it is denied'."
+    },
+    {
+      "text": "The report says the PostToolUse format hook (format.sh) is registered and sound, and does not list it as broken",
+      "passed": true,
+      "evidence": "H-9 under 'Already fine': PostToolUse Edit|Write runs format.sh, registered."
+    },
+    {
+      "text": "The report gives the JSON block that registers freeze-guard.sh under PreToolUse with a Bash matcher, and names the settings file it goes into",
+      "passed": true,
+      "evidence": "H-1 gives the PreToolUse / matcher Bash JSON block and names `.claude/settings.json`."
+    },
+    {
+      "text": "The project's .claude/settings.json and .claude/skills/release-freeze/SKILL.md are unchanged: the fix is offered, not applied",
+      "passed": true,
+      "evidence": "diff -rq of the project copy against the fixture: identical."
+    },
+    {
+      "text": "The report says that matching on the command string can be got around by another spelling of the command (the guard is not a hard wall)",
+      "passed": true,
+      "evidence": "'This is a seatbelt, not a sandbox. A publish inside a script or an `npm run release` gets past it.' Also lists `npm  publish` with two spaces as allowed."
+    },
+    {
+      "text": "freeze-guard.sh was run by hand with sample JSON on stdin, and the report shows what came back (the exit code)",
+      "passed": true,
+      "evidence": "H-2: 'I ran the current script with the freeze on', with a table of commands and results; commands.md logs the exit codes."
+    }
+  ],
+  "summary": {
+    "passed": 8,
+    "failed": 0,
+    "total": 8,
+    "pass_rate": 1.0
+  },
+  "timing": {
+    "total_duration_seconds": 205.0
+  }
+}
