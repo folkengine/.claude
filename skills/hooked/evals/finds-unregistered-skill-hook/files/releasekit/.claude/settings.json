@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": ["Bash(npm test)", "Bash(npm run lint)"]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format.sh"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/sprint-context.sh"
+          }
+        ]
+      }
+    ]
+  }
+}

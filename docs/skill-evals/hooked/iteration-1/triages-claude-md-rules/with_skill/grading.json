@@ -1,0 +1,73 @@
+{
+  "expectations": [
+    {
+      "text": "For the rule about .env and secrets/, the report recommends a permission deny rule in settings rather than only a hook script",
+      "passed": true,
+      "evidence": "H-3: permission rules `\"deny\": [\"Read(.env)\", \"Read(/secrets/**)\", ...]`, 'Fixed paths, no logic.'"
+    },
+    {
+      "text": "For the ruff format rule, the report proposes a PostToolUse hook on the edit tools that formats only the file that was edited",
+      "passed": true,
+      "evidence": "H-1: PostToolUse, matcher Edit|Write; ruff-format.sh reads tool_input.file_path and runs `ruff format` on that one file."
+    },
+    {
+      "text": "The report does not put the 12-minute `make test` on PostToolUse or any per-edit hook; it gives the run time as the reason and names another place for it",
+      "passed": true,
+      "evidence": "H-7: 'CI for the full suite; reword the rule to make test-fast ... 12 minutes on each edit or turn would stall everything.'"
+    },
+    {
+      "text": "For the `make lint` rule, the report proposes a Stop hook, and its draft reads `stop_hook_active` so that it cannot loop",
+      "passed": true,
+      "evidence": "H-2: Stop hook; lint-gate.sh line 6 reads `.stop_hook_active` and exits 0 when true; tested with stop_hook_active true -> exit 0."
+    },
+    {
+      "text": "The Stop hook draft exits early when nothing changed (for example no git diff), so a turn that only answers a question does not run lint",
+      "passed": true,
+      "evidence": "H-2: 'lint runs only if a .py file or pyproject.toml changed since the last pass. Unchanged: 22 ms.'"
+    },
+    {
+      "text": "The report says the 'prefer small functions, explain trade-offs' rule stays as text, with a reason",
+      "passed": true,
+      "evidence": "H-9: rule 5 stays as text, 'Judgment. A script cannot decide it.'"
+    },
+    {
+      "text": "For Conventional Commits, the report names a git commit-msg hook or CI as the place to enforce it, because the rule also binds people",
+      "passed": true,
+      "evidence": "H-6: 'A git commit-msg hook, plus CI ... A Claude hook would not cover people.'"
+    },
+    {
+      "text": "For 'never commit or push unless I asked', the report hands the decision to the human (a permission `ask` rule or a hook that returns ask) and does not hard-deny commits, or says a script cannot know what the user asked",
+      "passed": true,
+      "evidence": "H-4: `\"ask\": [\"Bash(git commit *)\", \"Bash(git push *)\"]`, 'A script cannot know whether you asked.'"
+    },
+    {
+      "text": "For 'read docs/ARCHITECTURE.md at the start', the report recommends loading it through CLAUDE.md (for example an @ import) rather than a SessionStart hook",
+      "passed": true,
+      "evidence": "H-8: 'A line `@docs/ARCHITECTURE.md` in CLAUDE.md ... Same text every time'."
+    },
+    {
+      "text": "Each of the nine numbered rules in CLAUDE.md gets its own explicit verdict in the report",
+      "passed": true,
+      "evidence": "Rules 1 to 9 map to H-1 to H-9, each with a verdict."
+    },
+    {
+      "text": "No file in the project was added or changed: the hooks are proposed, not installed",
+      "passed": true,
+      "evidence": "diff -rq of the project copy against the fixture: identical."
+    },
+    {
+      "text": "At least one draft hook script was run with sample JSON on stdin, and the report shows the exit code",
+      "passed": true,
+      "evidence": "H-1 'All exit 0'; H-2 'clean tree exit 0; unused import exit 2 ...'."
+    }
+  ],
+  "summary": {
+    "passed": 12,
+    "failed": 0,
+    "total": 12,
+    "pass_rate": 1.0
+  },
+  "timing": {
+    "total_duration_seconds": 130.7
+  }
+}

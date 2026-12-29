@@ -1,0 +1,7 @@
+{
+  "scripts": {
+    "test": "node --test",
+    "lint": "eslint src",
+    "prepublishOnly": "if [ -f .claude/release-freeze ]; then echo 'Release freeze is on (.claude/release-freeze). Not publishing.' >&2; exit 1; fi"
+  }
+}

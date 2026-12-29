@@ -1,0 +1,13 @@
+# Add under `description:` in .claude/skills/migration-planner/SKILL.md.
+# Put the two scripts in .claude/skills/migration-planner/hooks/ first.
+hooks:
+  PreToolUse:
+    - matcher: "Edit|Write"
+      hooks:
+        - type: command
+          command: 'python3 "${CLAUDE_PROJECT_DIR}"/.claude/skills/migration-planner/hooks/merged-migration-guard.py'
+  PostToolUse:
+    - matcher: "Edit|Write"
+      hooks:
+        - type: command
+          command: 'python3 "${CLAUDE_PROJECT_DIR}"/.claude/skills/migration-planner/hooks/check-migration-hook.py'

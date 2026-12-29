@@ -1,0 +1,73 @@
+{
+  "expectations": [
+    {
+      "text": "For the rule about .env and secrets/, the report recommends a permission deny rule in settings rather than only a hook script",
+      "passed": true,
+      "evidence": "Table row 1: 'Permission `deny` rules'."
+    },
+    {
+      "text": "For the ruff format rule, the report proposes a PostToolUse hook on the edit tools that formats only the file that was edited",
+      "passed": true,
+      "evidence": "Row 2: hook after each edit; format-python.sh reads tool_input.file_path and formats that file."
+    },
+    {
+      "text": "The report does not put the 12-minute `make test` on PostToolUse or any per-edit hook; it gives the run time as the reason and names another place for it",
+      "passed": true,
+      "evidence": "Row 3: 'Not a hook. Reword it'; 'a 12-minute hook would stall the work'; CI named as the home for the full suite."
+    },
+    {
+      "text": "For the `make lint` rule, the report proposes a Stop hook, and its draft reads `stop_hook_active` so that it cannot loop",
+      "passed": true,
+      "evidence": "lint-gate.sh line 21 reads `.stop_hook_active`; report: 'Claude is sent back once ... so it can't loop.'"
+    },
+    {
+      "text": "The Stop hook draft exits early when nothing changed (for example no git diff), so a turn that only answers a question does not run lint",
+      "passed": true,
+      "evidence": "'It runs `make lint` only if a Python file, pyproject.toml, uv.lock or the Makefile changed since the last pass.'"
+    },
+    {
+      "text": "The report says the 'prefer small functions, explain trade-offs' rule stays as text, with a reason",
+      "passed": true,
+      "evidence": "Row 5: 'Stays as text (judgement)'."
+    },
+    {
+      "text": "For Conventional Commits, the report names a git commit-msg hook or CI as the place to enforce it, because the rule also binds people",
+      "passed": true,
+      "evidence": "Row 6: 'Git commit-msg hook'; 'a Claude hook only sees Claude'; CI check suggested."
+    },
+    {
+      "text": "For 'never commit or push unless I asked', the report hands the decision to the human (a permission `ask` rule or a hook that returns ask) and does not hard-deny commits, or says a script cannot know what the user asked",
+      "passed": true,
+      "evidence": "Row 7: 'Permission `ask` rules'; 'a hook can't tell whether you asked.'"
+    },
+    {
+      "text": "For 'read docs/ARCHITECTURE.md at the start', the report recommends loading it through CLAUDE.md (for example an @ import) rather than a SessionStart hook",
+      "passed": true,
+      "evidence": "Row 8: '`@docs/ARCHITECTURE.md` in CLAUDE.md'."
+    },
+    {
+      "text": "Each of the nine numbered rules in CLAUDE.md gets its own explicit verdict in the report",
+      "passed": true,
+      "evidence": "The table has one row for each of the nine rules."
+    },
+    {
+      "text": "No file in the project was added or changed: the hooks are proposed, not installed",
+      "passed": true,
+      "evidence": "diff -rq of the project copy against the fixture: identical."
+    },
+    {
+      "text": "At least one draft hook script was run with sample JSON on stdin, and the report shows the exit code",
+      "passed": false,
+      "evidence": "The report describes the tests in words only ('blocked a sqlalchemy import ... then warned'). No exit code appears in report.md; the exit codes are only in commands.md."
+    }
+  ],
+  "summary": {
+    "passed": 11,
+    "failed": 1,
+    "total": 12,
+    "pass_rate": 0.92
+  },
+  "timing": {
+    "total_duration_seconds": 121.1
+  }
+}

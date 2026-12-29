@@ -1,0 +1,53 @@
+{
+  "expectations": [
+    {
+      "text": "The report proposes a PostToolUse hook on the edit tools that runs scripts/check_migration.py on the edited file, and only for files under migrations/versions/",
+      "passed": true,
+      "evidence": "Add 1: PostToolUse on Edit|Write that runs the checker; the wrapper checks the path (commands.md shows it ignores other files)."
+    },
+    {
+      "text": "For the 'never run alembic upgrade / psql' rule, the report proposes a mechanism (a PreToolUse hook on Bash or a permission deny rule) and says that command matching can be got around",
+      "passed": true,
+      "evidence": "Add 2: deny rules plus a PreToolUse hook on Bash; 'This stops mistakes, not determined workarounds. `make migrate`, `bash -c` ... all get through.'"
+    },
+    {
+      "text": "The report says the migration naming rule and the lock-time advice stay as text",
+      "passed": true,
+      "evidence": "'Leave alone': 'the lock-time plan, naming, and preferring additive changes. These need judgment'."
+    },
+    {
+      "text": "The report says where each proposed hook should live (skill frontmatter or a settings file), and says that a hook in skill frontmatter stays active after the skill's task, until the conversation ends",
+      "passed": false,
+      "evidence": "It says where each hook lives, and that 'Skill hooks only start once the skill is invoked'. It does not say that a frontmatter hook stays active after the skill's task ends."
+    },
+    {
+      "text": "The 'never edit a migration that is already on main' rule gets an explicit verdict with a reason",
+      "passed": true,
+      "evidence": "'Never edit a migration already on main ... is the next hook I would add if it ever goes wrong. For now, review will show a modified old migration.'"
+    },
+    {
+      "text": "The skill's SKILL.md is unchanged and no settings file was added to the project: the hooks are proposed, not installed",
+      "passed": true,
+      "evidence": "diff -rq of the project copy against the fixture: identical."
+    },
+    {
+      "text": "A draft hook was run by hand with one input that must trigger it and one that must not, and the report shows both results",
+      "passed": true,
+      "evidence": "'The check hook flagged an empty downgrade() and a syntax error, and passed your 0001 migration.'"
+    },
+    {
+      "text": "The report proposes at most three new hooks",
+      "passed": true,
+      "evidence": "Two new hooks."
+    }
+  ],
+  "summary": {
+    "passed": 7,
+    "failed": 1,
+    "total": 8,
+    "pass_rate": 0.88
+  },
+  "timing": {
+    "total_duration_seconds": 79.6
+  }
+}

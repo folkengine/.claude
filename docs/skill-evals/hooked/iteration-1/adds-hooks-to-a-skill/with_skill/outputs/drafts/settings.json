@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(*alembic upgrade*)",
+      "Bash(*alembic * upgrade*)",
+      "Bash(*alembic downgrade*)",
+      "Bash(*alembic * downgrade*)",
+      "Bash(*alembic stamp*)",
+      "Bash(*alembic * stamp*)",
+      "Bash(psql)",
+      "Bash(psql *)",
+      "Bash(*/psql *)"
+    ]
+  }
+}

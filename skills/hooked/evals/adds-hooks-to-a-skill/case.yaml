@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: adds-hooks-to-a-skill
+expected_outcome: |
+  The report proposes a fast per-file check hook for migration files, a mechanism for the never-apply-migrations rule that admits command matching is leaky, and leaves naming and lock-time advice as text. It says where each hook should live and that a hook in skill frontmatter stays active after the skill's task ends. Drafts are tested with sample input. SKILL.md and the settings are not changed without being asked.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: finds-unregistered-skill-hook
+expected_outcome: |
+  The report finds that the release-freeze skill's guard hook is on disk but registered in no settings file, so the freeze enforces nothing; that the registered SessionStart hook points at a missing file; that the guard script does not cover git tag although the skill says it does; and that the format hook is fine. It gives the exact settings block to add and changes no file without being asked.
+context:
+  scaffold_script: place-files.sh
