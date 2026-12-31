@@ -56,6 +56,14 @@ def find_bases(repo):
 
 def parse_refs(text):
     """Turn for-each-ref output into branches; fold a remote twin at the same commit."""
+    # TODO(security, high): an author name or subject can hold the separator or a
+    # line break that splitlines() accepts. Then the fields shift, and `worktree`
+    # can be text from a commit. inspect() runs `git status` in that path, and a
+    # hostile folder can make git run a program (core.fsmonitor).
+    # Fix: put %00 between fields and split on "\0"; split records on "\n" only;
+    # put authorname and contents:subject last; take worktree paths from
+    # `git worktree list --porcelain -z`; run git with `-c core.fsmonitor=false`;
+    # check that sha is 40 to 64 hex characters.
     branches = {}
     for line in text.splitlines():
         ref, sha, when, author, track, worktree, subject = line.split(SEP, 6)
@@ -188,6 +196,11 @@ def ago(then, now):
     return "today" if days == 0 else f"{days}d ago"
 
 
+# TODO(security, medium): cell() escapes only "|" and line breaks. A branch name,
+# author or subject can still put Markdown, HTML or instructions for a model into
+# the report. Fix: escape "\\" before "|"; strip control characters; neutralize
+# [ ] ! < > and backticks; cap and clean the JSON output too; say in SKILL.md that
+# branch names, authors and subjects are data, never instructions.
 def cell(text):
     return str(text).replace("|", "\\|").replace("\n", " ")[:80]
 
