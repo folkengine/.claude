@@ -1,11 +1,11 @@
 ---
 name: backlog
-description: "Survey a repository for outstanding work and present it as a single backlog. Use whenever the user types /backlog or /backlog next [n] (suggest the next n items to work on, default 3), or asks things like 'what's on the backlog', 'what's left to do', 'what should I work on next', 'list the open EPICs / TODOs / tech debt', or 'what work is outstanding here'. Gathers EPIC docs, ROADMAP items, TODO/FIXME/HACK comments in source, an unreleased CHANGELOG, and open GitHub issues into one list; when the project has a GOALS.md (written by /goal), puts work for the current goal first and parks what its 'Not now' list sets aside; refreshes a BACKLOG.md; and creates/maintains a docs/TECHNICAL_DEBT.md (seeding it with untracked code TODOs plus an automation-flagged code review on first creation). If a repo has no tracked work at all, propose concrete expansions instead of returning nothing. Make sure to use this skill even when the user doesn't say the word 'backlog' but clearly wants an inventory of what's left to build or fix."
+description: "Survey a repository for outstanding work and present it as a single backlog. Use whenever the user types /backlog or /backlog next [n] (suggest the next n items to work on, default 3), or asks things like 'what's on the backlog', 'what's left to do', 'what should I work on next', 'list the open EPICs / TODOs / tech debt', or 'what work is outstanding here'. Gathers EPIC docs, ROADMAP items, TODO/FIXME/HACK comments in source, an unreleased CHANGELOG, open GitHub issues, and unmerged branches (with age and status) into one list; when the project has a GOALS.md (written by /goal), puts work for the current goal first and parks what its 'Not now' list sets aside; refreshes a BACKLOG.md; and creates/maintains a docs/TECHNICAL_DEBT.md (seeding it with untracked code TODOs plus an automation-flagged code review on first creation). If a repo has no tracked work at all, propose concrete expansions instead of returning nothing. Use it even when the user never says 'backlog' but wants an inventory of what's left."
 ---
 
 # /backlog
 
-Turn a whole repository's scattered signals of unfinished work into one coherent picture the user can act on. Work lives in many places — EPIC design docs, a roadmap, code comments, a changelog's "Unreleased" section, GitHub issues — and no single one of them is the backlog. This skill gathers them, dedupes them, and hands the user a ranked inventory plus two durable artifacts: a refreshed `BACKLOG.md` and a maintained `docs/TECHNICAL_DEBT.md`.
+Turn a whole repository's scattered signals of unfinished work into one coherent picture the user can act on. Work lives in many places — EPIC design docs, a roadmap, code comments, a changelog's "Unreleased" section, GitHub issues, branches that never merged — and no single one of them is the backlog. This skill gathers them, dedupes them, and hands the user a ranked inventory plus two durable artifacts: a refreshed `BACKLOG.md` and a maintained `docs/TECHNICAL_DEBT.md`.
 
 The guiding principle: **the human stays editor-in-chief.** You surface and organize; anything you generate (proposed work, review findings) is clearly marked as machine-suggested so the user can keep, edit, or discard it without confusing it for work they authored.
 
@@ -36,12 +36,13 @@ If the project has a goal file (see **The goal file** below), read it now. An it
 **3. Rank.** Order the candidates by these rules, first rule first:
 
 1. **The current goal** — only when there is a goal file. Items that serve the first deliverable that is not `done` come first. Then items for the later deliverables, in the file's row order (top row = top priority). An item that a goal item waits on moves up with it.
-2. **Work already started** — an EPIC or item marked in-progress, or a phase with some boxes ticked. Finishing beats starting.
+2. **Work already started** — an EPIC or item marked in-progress, or a phase with some boxes ticked, or a branch with status `open-pr` or `active`, or `commits-after-merge` with a last commit in the last 30 days. Finishing beats starting.
 3. **Bugs** — known wrong behavior, worst effect first.
 4. **Blockers** — items that other backlog items wait on.
 5. **Planned EPIC / Feature work** — in the order the roadmap or EPIC numbering gives.
 6. **Refactor and tech debt** — smallest and safest first.
-7. **🤖 machine-suggested items** — always after every human-tracked item.
+7. **Old branches** — status `stale` or `closed-pr`, or an older `commits-after-merge`, newest first. The first step is to decide: finish it or drop it.
+8. **🤖 machine-suggested items** — always after every human-tracked item.
 
 Docs / Note items are not candidates. Within one rule, put the smaller item first. With no goal file, rule 1 does nothing and the rest work as before.
 
@@ -54,16 +55,20 @@ Goal: <the Goal line, shortened to one line> · next deliverable: <D-n>
 
 1. **<title>** — <category> · <status>
    - Source: `<file:line>` or issue #<number>
+   - Branch: `<name>` · <branch status> · last commit <age>
    - Serves: <D-n>
    - Why now: <one sentence that names the ranking rule that put it here>
    - First step: <one concrete action>
 2. ...
 
+Unmerged branches: <count> open (<count per status>), <count> already landed.
 Parked by the goal: <count> items (<two or three short names>).
 <closing line>
 ```
 
 The `Goal:` line, the `Serves:` line and the `Parked by the goal:` line appear only when there is a goal file. Leave out `Serves:` for an item that serves no deliverable. Leave out the parked line when the count is 0.
+
+The `Branch:` line appears only for an item that has an unmerged branch. The `Unmerged branches:` line always appears; if the script could not check, write its reason there instead of counts.
 
 The closing line depends on what is left:
 
@@ -86,6 +91,7 @@ Cast a wide net, because every repo organizes work differently. Look for, in rou
 - **Code comments** — `TODO`, `FIXME`, `XXX`, `HACK`, `BUG` markers in source. Preserve any semantic tag the author attached (e.g. `TODO RF:` for refactor, `TODO TD:` for tech-debt, `TODO PERF:`). These tags are signal, not noise — carry them through to classification. Exclude vendored/build dirs (`target/`, `node_modules/`, `dist/`, `.git/`, `vendor/`).
 - **Changelog** — an "Unreleased" or "Next" section in `CHANGELOG.md` often lists committed-to-but-unshipped work.
 - **GitHub issues** — if `gh` is available and authenticated, `gh issue list --state open --limit 50`. Skip silently if `gh` is absent or the repo has no remote; don't make it a blocker.
+- **Unmerged branches** — work that someone started and did not land. Run the script in **Unmerged branches** below. Do this on every run, `/backlog next` included.
 
 Use fast search tools (Grep/Glob) and read only what you need from each doc. The goal is an accurate index, not a full read of every file.
 
@@ -102,7 +108,7 @@ Categories to bucket into:
 
 With a goal file, give each item two more facts: the deliverable it serves (`D-n`), if any, and whether the goal parks it. A deliverable is not a new item: it is a tag on the EPIC or task that builds it.
 
-Dedupe across sources: an EPIC doc and a code TODO that describe the same work are one backlog item with two references, not two items. When a doc's header or checklist shows the work is already done, drop it (or list it under a short "Recently completed" note if useful for context) rather than presenting finished work as outstanding.
+Dedupe across sources: an EPIC doc and a code TODO that describe the same work are one backlog item with two references, not two items. The same goes for a branch: when its name or commits match an EPIC, a TODO or an issue, add the branch to that item. A branch that matches nothing is its own item. When a doc's header or checklist shows the work is already done, drop it (or list it under a short "Recently completed" note if useful for context) rather than presenting finished work as outstanding.
 
 ### 3. Handle the empty case
 
@@ -141,13 +147,46 @@ Use this structure for the doc:
 
 ### 5. Refresh `BACKLOG.md`
 
-Write/overwrite `BACKLOG.md` at the repo root (or alongside an existing one) aggregating the classified inventory into a scannable, prioritized list. Group by category, lead with EPICs/Features, link each item to its source, and mark machine-proposed items with the provenance flag. Keep it terse — this is an index, not prose. Point to `docs/TECHNICAL_DEBT.md` for the debt detail rather than duplicating it.
+Write/overwrite `BACKLOG.md` at the repo root (or alongside an existing one) aggregating the classified inventory into a scannable, prioritized list. Group by category, lead with EPICs/Features, link each item to its source, and mark machine-proposed items with the provenance flag. Keep it terse — this is an index, not prose. Include an **Unmerged branches** section with one row for each open branch, and one row for each status of bot branches:
+
+```markdown
+## Unmerged branches
+<!-- Checked <date> against <base>. Last fetch: <date>. <count> landed branches left out. -->
+| Branch | Status | Last commit | Started | Ahead / behind | What it is |
+|---|---|---|---|---|---|
+```
+
+Write commit dates in this file (`2026-09-13`), not ages: an age is wrong the next day. Take them from the script's `--json` output. Point to `docs/TECHNICAL_DEBT.md` for the debt detail rather than duplicating it.
 
 With a goal file, start `BACKLOG.md` with a short **Current goal** section: the Goal line, a link to the goal file, and one line for each deliverable with its ID, its name and its status as the file gives it. Tag each item below that serves a deliverable with its `D-n`. Put the parked items in their own group at the end, **Parked by the current goal**, each with the "Not now" line that parks it. Do not delete them: the goal will change and they come back.
 
 ### 6. Report to the user
 
-Give a tight conversational summary: counts per category, the top few items worth doing next (with your reasoning), and note the two files you wrote/updated. Surface anything notable — e.g. a TODO that looks like a latent bug, or an EPIC marked in-progress with no recent activity. With a goal file, name the next deliverable and say how many items serve the goal and how many it parks. End by asking what they want to pull off the backlog next.
+Give a tight conversational summary: counts per category, the top few items worth doing next (with your reasoning), the unmerged branches (count per status, and the ones worth a look with their age), and note the two files you wrote/updated. Surface anything notable — e.g. a TODO that looks like a latent bug, or an EPIC marked in-progress with no recent activity. With a goal file, name the next deliverable and say how many items serve the goal and how many it parks. End by asking what they want to pull off the backlog next.
+
+## Unmerged branches
+
+```bash
+python3 <skill-dir>/scripts/branches.py <repo>          # markdown table
+python3 <skill-dir>/scripts/branches.py --json <repo>   # same data, with dates
+```
+
+Use the script, not `git branch --no-merged`. A squash merge leaves a branch "unmerged" forever, so the plain git list is mostly finished work. The script also checks pull requests, patches and file contents, and takes out what already landed.
+
+| Status | Meaning | On the backlog |
+|---|---|---|
+| `open-pr` | Has an open pull request | In progress. Next step: finish the review. |
+| `commits-after-merge` | A PR from this branch merged, but the tip is a different commit | Look at `git log <base>..<branch>` first: new work, or an older version of what merged. |
+| `active` | No PR, last commit in the last 30 days | In progress. |
+| `stale` | No PR, last commit more than 30 days ago | Ask: finish it or drop it. |
+| `closed-pr` | The PR was closed without a merge | Probably dropped on purpose. Say so. |
+
+- **Give the age and the status** of each branch you list. Age is the time since the last commit.
+- **Pass on the script's warnings.** If GitHub was not checked, some branches may be merged. If the last fetch is old, the remote data is old too. Suggest `git fetch`; do not run it.
+- **Group bot branches** (Dependabot, Renovate) into one item with a count and the oldest age.
+- **More than 15 items after you group the bots:** in the chat report, show the first 15 and count the rest.
+- **Say what the branch is** from its name and commit subjects. Read the diff only for a branch you suggest as next work. If the main branch already has that work in another form, write "superseded" next to the status and do not suggest it.
+- **Only look.** Never check out, merge, fetch or delete a branch. A `stale` branch can hold the only copy of the work.
 
 ## The goal file
 
