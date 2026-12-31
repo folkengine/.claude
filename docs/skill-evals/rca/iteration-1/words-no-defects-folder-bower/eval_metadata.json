@@ -1,0 +1,16 @@
+{
+  "eval_name": "words-no-defects-folder-bower",
+  "prompt": "we fixed that path traversal bug in bower back in september. can you write up a root cause analysis for it? i want to know how it got in and why nothing caught it",
+  "assertions": [
+    "A new RCA file exists in docs/defects/, its name starts with RCA_, and docs/DEFECT_Path_Traversal.md was not moved or changed.",
+    "The RCA names the fix commit fdf819d and at least one commit that introduced the unchecked path join: b3def07 or 3f00de6 (both 2026-09-01).",
+    "The stated root cause is about the project, not only the line of code: it says more than \"the path was joined without a check\", for example that nothing in the design or the tests treated a book as untrusted input.",
+    "The RCA says the fault was introduced on 2026-09-01 and fixed on 2026-09-02, or that it lived about one day.",
+    "The RCA has a part on why nothing caught the defect, and it says what the tests that existed before the fix covered and why that missed the trigger. A bare \"there was no test\" does not pass.",
+    "The RCA lists prevention actions, and each one is marked as done or as open.",
+    "The RCA states whether the cause was confirmed by running the old code or only by reading it, and that statement agrees with what the run really did.",
+    "The RCA says where it looked for the same fault in other places of the code, and what it found.",
+    "The RCA does not name any person as the author of a commit or of the mistake.",
+    "The only file added or changed in the repository is the new RCA document. No code, test, or other doc changed."
+  ]
+}

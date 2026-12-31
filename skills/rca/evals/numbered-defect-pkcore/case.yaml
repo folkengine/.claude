@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: numbered-defect-pkcore
+expected_outcome: |
+  One new file, docs/defects/RCA_061_dealer_deals_in_a_broke_player.md, in pkcore (a large Rust poker
+  library that keeps numbered defect docs in docs/defects). It names the fix commit 1ac5ebc1 (2026-12-26) and checks
+  the origin: a59522d1 "added Dealer" (2026-03-02), about 299 days earlier. The root cause is about the project, for
+  example that Table trusts every caller to clear broke seats between hands and Dealer was a new caller with nothing
+  to make it do so. It says what the tests of that time covered and why they missed a broke player. It lists where
+  else the same fault could be, marks each prevention action done or open, and says honestly whether the cause was
+  confirmed by a run or by reading. It names no person. Nothing else in the repo changes.
+context:
+  scaffold_script: place-files.sh

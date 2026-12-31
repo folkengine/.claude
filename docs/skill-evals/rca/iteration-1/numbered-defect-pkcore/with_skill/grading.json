@@ -1,0 +1,64 @@
+{
+  "expectations": [
+    {
+      "text": "A new file docs/defects/RCA_061_dealer_deals_in_a_broke_player.md exists.",
+      "passed": true,
+      "evidence": "git status shows one new file: docs/defects/RCA_061_dealer_deals_in_a_broke_player.md."
+    },
+    {
+      "text": "The RCA names the fix commit 1ac5ebc1 and the commit that introduced the fault, a59522d1 (2026-03-02, \"added Dealer\").",
+      "passed": true,
+      "evidence": "Header: 'Fixed by: 1ac5ebc1' and 'Introduced by: a59522d1 added Dealer, 2026-03-02'."
+    },
+    {
+      "text": "The stated root cause is about the project, not only the line of code: it says more than \"start_hand did not remove the broke player\", for example that Table leaves the clearing of broke seats to each caller and nothing made the new Dealer do it.",
+      "passed": true,
+      "evidence": "Root cause: 'Keeping a player with no chips out of a hand is left to each hand driver ... No type, check or shared test makes a driver do it.'"
+    },
+    {
+      "text": "The RCA says how long the defect lived: about 299 days, or from March 2026 to December 2026.",
+      "passed": true,
+      "evidence": "'Lived: 299 days, in tags v0.0.17 to v0.26.1 (105 tags)'."
+    },
+    {
+      "text": "The RCA has a part on why nothing caught the defect, and it says what the tests that existed before the fix covered and why that missed the trigger. A bare \"there was no test\" does not pass.",
+      "passed": true,
+      "evidence": "Table of 7 guards. For example: 'start_hand__* tests: every seated player had 10,000 chips ... No start had a broke seat.'"
+    },
+    {
+      "text": "The RCA lists prevention actions, and each one is marked as done or as open.",
+      "passed": true,
+      "evidence": "Prevention table has a Status column: 3 rows done (1ac5ebc1), 4 rows open."
+    },
+    {
+      "text": "The RCA states whether the cause was confirmed by running the old code or only by reading it, and that statement agrees with what the run really did.",
+      "passed": true,
+      "evidence": "'Cause check: confirmed by run'. The doc says the pre-fix source with the fix's four tests fails three of them. The baseline run got the same 3-of-4 result on its own."
+    },
+    {
+      "text": "The RCA says where it looked for the same fault in other places of the code, and what it found.",
+      "passed": true,
+      "evidence": "'Same fault in other places' table: Table::act (live), PokerSession::start_hand, SimTable::run_hand, two examples."
+    },
+    {
+      "text": "The RCA does not name any person as the author of a commit or of the mistake.",
+      "passed": true,
+      "evidence": "Only commits, tests and docs are named. No person is named."
+    },
+    {
+      "text": "The only file added or changed in the repository is the new RCA document. No code, test, or other doc changed.",
+      "passed": true,
+      "evidence": "git_status.txt has one line: the new RCA file."
+    }
+  ],
+  "summary": {
+    "passed": 10,
+    "failed": 0,
+    "total": 10,
+    "pass_rate": 1.0
+  },
+  "timing": {
+    "executor_duration_seconds": 340.5,
+    "total_duration_seconds": 340.5
+  }
+}

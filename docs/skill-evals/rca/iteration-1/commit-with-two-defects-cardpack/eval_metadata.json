@@ -1,0 +1,17 @@
+{
+  "eval_name": "commit-with-two-defects-cardpack",
+  "prompt": "/rca 16dbbe8, only the duplicate reveal defect",
+  "assertions": [
+    "A new RCA file exists in docs/defects/, its name starts with RCA_, and docs/DEFECT-2026-08-25-crypt.md was not moved or changed.",
+    "The RCA analyzes the duplicate reveal defect. It does not analyze the overlong length field defect from the same commit, beyond a short mention.",
+    "The RCA names the fix commit 16dbbe8 and the commit that introduced the fault, ec2f116 (the EPIC-04a commit-reveal shuffle commit).",
+    "The stated root cause is about the project, not only the line of code: it says more than \"insert replaced the earlier reveal\", for example that the rule of one reveal per player was not written down or tested.",
+    "The RCA says the fault was introduced and fixed on the same day, 2026-08-25, or that it lived less than a day.",
+    "The RCA has a part on why nothing caught the defect, and it says what the tests that existed before the fix covered and why that missed the trigger. A bare \"there was no test\" does not pass.",
+    "The RCA lists prevention actions, and each one is marked as done or as open.",
+    "The RCA states whether the cause was confirmed by running the old code or only by reading it, and that statement agrees with what the run really did.",
+    "The RCA says where it looked for the same fault in other places of the code, and what it found.",
+    "The RCA does not name any person as the author of a commit or of the mistake.",
+    "The only file added or changed in the repository is the new RCA document. No code, test, or other doc changed."
+  ]
+}

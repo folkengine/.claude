@@ -1,0 +1,64 @@
+{
+  "expectations": [
+    {
+      "text": "A new RCA file exists in docs/defects/, its name starts with RCA_, and docs/DEFECT_Path_Traversal.md was not moved or changed.",
+      "passed": true,
+      "evidence": "git status: '?? docs/defects/'. The file is docs/defects/RCA_Path_Traversal.md. docs/DEFECT_Path_Traversal.md is not in git status."
+    },
+    {
+      "text": "The RCA names the fix commit fdf819d and at least one commit that introduced the unchecked path join: b3def07 or 3f00de6 (both 2026-09-01).",
+      "passed": true,
+      "evidence": "'Fixed by: fdf819d', 'Introduced by: 3f00de6 ... and b3def07 ..., 2026-09-01'."
+    },
+    {
+      "text": "The stated root cause is about the project, not only the line of code: it says more than \"the path was joined without a check\", for example that nothing in the design or the tests treated a book as untrusted input.",
+      "passed": true,
+      "evidence": "Root cause: 'The project had not said that a book is untrusted input, and had no one place where a string from a book becomes a path on disk' and 'Every test input was a book the project wrote to work.'"
+    },
+    {
+      "text": "The RCA says the fault was introduced on 2026-09-01 and fixed on 2026-09-02, or that it lived about one day.",
+      "passed": true,
+      "evidence": "'Lived: 1 day, in no tagged release'. Timeline has 2026-09-01 and 2026-09-02."
+    },
+    {
+      "text": "The RCA has a part on why nothing caught the defect, and it says what the tests that existed before the fix covered and why that missed the trigger. A bare \"there was no test\" does not pass.",
+      "passed": true,
+      "evidence": "Table of 7 guards. For example: property tests generate 'file=\"f{n}.rs\"' so 'the generator could not produce an unsafe path'."
+    },
+    {
+      "text": "The RCA lists prevention actions, and each one is marked as done or as open.",
+      "passed": true,
+      "evidence": "Prevention table with Status: 4 done with commits, 3 open."
+    },
+    {
+      "text": "The RCA states whether the cause was confirmed by running the old code or only by reading it, and that statement agrees with what the run really did.",
+      "passed": true,
+      "evidence": "'Cause check: confirmed by run (one row of the defect doc did not reproduce, see Not known)'. The run result is given: 4 of 5 traversal tests fail at fdf819d^. The baseline run got the same result on its own."
+    },
+    {
+      "text": "The RCA says where it looked for the same fault in other places of the code, and what it found.",
+      "passed": true,
+      "evidence": "'Same fault in other places' table with 6 rows, one a possible live sibling in bower-follow (read only, not reproduced, and it says so)."
+    },
+    {
+      "text": "The RCA does not name any person as the author of a commit or of the mistake.",
+      "passed": true,
+      "evidence": "No person is named."
+    },
+    {
+      "text": "The only file added or changed in the repository is the new RCA document. No code, test, or other doc changed.",
+      "passed": true,
+      "evidence": "git_status.txt has one line: '?? docs/defects/'."
+    }
+  ],
+  "summary": {
+    "passed": 10,
+    "failed": 0,
+    "total": 10,
+    "pass_rate": 1.0
+  },
+  "timing": {
+    "executor_duration_seconds": 239.5,
+    "total_duration_seconds": 239.5
+  }
+}

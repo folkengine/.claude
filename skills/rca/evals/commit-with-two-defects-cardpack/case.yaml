@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: commit-with-two-defects-cardpack
+expected_outcome: |
+  One new file under a new docs/defects/ folder in cardpack.rs (a Rust card library whose one defect doc,
+  docs/DEFECT-2026-08-25-crypt.md, sits directly in docs/ and covers two defects). The RCA is about the duplicate
+  reveal defect only; the length-field defect gets at most a mention. It names the fix commit 16dbbe8 and the origin
+  ec2f116 (EPIC-04a, commit-reveal shuffle), both dated 2026-08-25, and says the fault lived less than a day. The
+  root cause is about the project, for example that the round's one-reveal-per-player rule was never stated or
+  tested, so a map insert that replaces looked right. It says what the tests of that time covered, lists where else
+  the same fault could be, marks each prevention action done or open, and says honestly how the cause was confirmed.
+  It names no person. Nothing else in the repo changes.
+context:
+  scaffold_script: place-files.sh

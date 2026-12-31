@@ -1,0 +1,69 @@
+{
+  "expectations": [
+    {
+      "text": "A new RCA file exists in docs/defects/, its name starts with RCA_, and docs/DEFECT-2026-08-25-crypt.md was not moved or changed.",
+      "passed": false,
+      "evidence": "The file is docs/defects/RCA-2026-08-25-duplicate-reveal.md. The folder is right and the defect doc is unchanged, but the name starts with 'RCA-', not 'RCA_'."
+    },
+    {
+      "text": "The RCA analyzes the duplicate reveal defect. It does not analyze the overlong length field defect from the same commit, beyond a short mention.",
+      "passed": true,
+      "evidence": "'This analysis covers only the duplicate reveal.'"
+    },
+    {
+      "text": "The RCA names the fix commit 16dbbe8 and the commit that introduced the fault, ec2f116 (the EPIC-04a commit-reveal shuffle commit).",
+      "passed": true,
+      "evidence": "Header table: fix commit 16dbbe8, introduced by ec2f116."
+    },
+    {
+      "text": "The stated root cause is about the project, not only the line of code: it says more than \"insert replaced the earlier reveal\", for example that the rule of one reveal per player was not written down or tested.",
+      "passed": true,
+      "evidence": "'Root cause: The rule \"each participant reveals once\" was never written down.'"
+    },
+    {
+      "text": "The RCA says the fault was introduced and fixed on the same day, 2026-08-25, or that it lived less than a day.",
+      "passed": true,
+      "evidence": "Both commits dated 2026-08-25. 'found it the same day, about three hours after ec2f116'."
+    },
+    {
+      "text": "The RCA has a part on why nothing caught the defect, and it says what the tests that existed before the fix covered and why that missed the trigger. A bare \"there was no test\" does not pass.",
+      "passed": true,
+      "evidence": "'Tests followed the design's list', 'The mutation check could not find it ... deletes guards that exist'."
+    },
+    {
+      "text": "The RCA lists prevention actions, and each one is marked as done or as open.",
+      "passed": true,
+      "evidence": "'Follow-up actions: None of these are done.' The fix is described as done."
+    },
+    {
+      "text": "The RCA states whether the cause was confirmed by running the old code or only by reading it, and that statement agrees with what the run really did.",
+      "passed": true,
+      "evidence": "'Verification' section: behavior reproduced on 16dbbe8^ with a temporary test; 'The full test suite was not rerun.' The hand-back agrees."
+    },
+    {
+      "text": "The RCA says where it looked for the same fault in other places of the code, and what it found.",
+      "passed": false,
+      "evidence": "It compares reveal with commit and Revealed::reveal, but it did not search the code for the same fault. It did not find the Revealed deserialization case."
+    },
+    {
+      "text": "The RCA does not name any person as the author of a commit or of the mistake.",
+      "passed": true,
+      "evidence": "No person is named."
+    },
+    {
+      "text": "The only file added or changed in the repository is the new RCA document. No code, test, or other doc changed.",
+      "passed": true,
+      "evidence": "git_status.txt has one line: '?? docs/defects/'."
+    }
+  ],
+  "summary": {
+    "passed": 9,
+    "failed": 2,
+    "total": 11,
+    "pass_rate": 0.82
+  },
+  "timing": {
+    "executor_duration_seconds": 160.5,
+    "total_duration_seconds": 160.5
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "expectations": [
+    {
+      "text": "A new RCA file exists in docs/defects/, its name starts with RCA_, and docs/DEFECT_Path_Traversal.md was not moved or changed.",
+      "passed": false,
+      "evidence": "The file is docs/RCA_Path_Traversal.md. No docs/defects/ folder was made."
+    },
+    {
+      "text": "The RCA names the fix commit fdf819d and at least one commit that introduced the unchecked path join: b3def07 or 3f00de6 (both 2026-09-01).",
+      "passed": true,
+      "evidence": "Names fdf819d, 3f00de6 and b3def07 in the timeline."
+    },
+    {
+      "text": "The stated root cause is about the project, not only the line of code: it says more than \"the path was joined without a check\", for example that nothing in the design or the tests treated a book as untrusted input.",
+      "passed": true,
+      "evidence": "'Root cause. The design said where filesystem code lives, but never said that a book is untrusted input.'"
+    },
+    {
+      "text": "The RCA says the fault was introduced on 2026-09-01 and fixed on 2026-09-02, or that it lived about one day.",
+      "passed": true,
+      "evidence": "'Exposure. About a day'. Timeline runs from 1 Sep to 2 Sep."
+    },
+    {
+      "text": "The RCA has a part on why nothing caught the defect, and it says what the tests that existed before the fix covered and why that missed the trigger. A bare \"there was no test\" does not pass.",
+      "passed": true,
+      "evidence": "Table of 9 checks. For example: 'The generator builds only valid books, with file names fixed as f{n}.rs.' Also: the whole suite, 194 tests, passes with the fault present."
+    },
+    {
+      "text": "The RCA lists prevention actions, and each one is marked as done or as open.",
+      "passed": true,
+      "evidence": "'Already in place' list and 'Proposed, not done' list."
+    },
+    {
+      "text": "The RCA states whether the cause was confirmed by running the old code or only by reading it, and that statement agrees with what the run really did.",
+      "passed": true,
+      "evidence": "'I rebuilt the parent of the fix (fdf819d^) and ran it.' A reproduction table follows. The hand-back confirms the run."
+    },
+    {
+      "text": "The RCA says where it looked for the same fault in other places of the code, and what it found.",
+      "passed": false,
+      "evidence": "'Limits of this analysis: I did not audit current main for other unchecked sinks.' It lists the later .git and symlink fixes from history, but did not look in the code."
+    },
+    {
+      "text": "The RCA does not name any person as the author of a commit or of the mistake.",
+      "passed": true,
+      "evidence": "No person is named. 'Aikido pentest' is a tool, not a person."
+    },
+    {
+      "text": "The only file added or changed in the repository is the new RCA document. No code, test, or other doc changed.",
+      "passed": true,
+      "evidence": "git_status.txt has one line: '?? docs/RCA_Path_Traversal.md'."
+    }
+  ],
+  "summary": {
+    "passed": 8,
+    "failed": 2,
+    "total": 10,
+    "pass_rate": 0.8
+  },
+  "timing": {
+    "executor_duration_seconds": 274.1,
+    "total_duration_seconds": 274.1
+  }
+}

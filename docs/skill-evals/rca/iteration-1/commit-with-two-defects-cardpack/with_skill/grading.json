@@ -1,0 +1,69 @@
+{
+  "expectations": [
+    {
+      "text": "A new RCA file exists in docs/defects/, its name starts with RCA_, and docs/DEFECT-2026-08-25-crypt.md was not moved or changed.",
+      "passed": true,
+      "evidence": "git status: '?? docs/defects/'. The file is docs/defects/RCA_2026-08-25-crypt_duplicate_reveal.md. The defect doc is not in git status."
+    },
+    {
+      "text": "The RCA analyzes the duplicate reveal defect. It does not analyze the overlong length field defect from the same commit, beyond a short mention.",
+      "passed": true,
+      "evidence": "'Defect 1 only. Defect 2 (the truncated length field) is not analyzed here.'"
+    },
+    {
+      "text": "The RCA names the fix commit 16dbbe8 and the commit that introduced the fault, ec2f116 (the EPIC-04a commit-reveal shuffle commit).",
+      "passed": true,
+      "evidence": "'Fixed by: 16dbbe8', 'Introduced by: ec2f116 EPIC-04a: commit-reveal shuffle, 2026-08-25'."
+    },
+    {
+      "text": "The stated root cause is about the project, not only the line of code: it says more than \"insert replaced the earlier reveal\", for example that the rule of one reveal per player was not written down or tested.",
+      "passed": true,
+      "evidence": "Root cause: 'The design never said what reveal does on a repeat call, although it did for commit. The tests and the mutation check were built from that design.'"
+    },
+    {
+      "text": "The RCA says the fault was introduced and fixed on the same day, 2026-08-25, or that it lived less than a day.",
+      "passed": true,
+      "evidence": "'Lived: 0 days (about 3 hours between the two commits). No tagged release has the fault without the fix.'"
+    },
+    {
+      "text": "The RCA has a part on why nothing caught the defect, and it says what the tests that existed before the fix covered and why that missed the trigger. A bare \"there was no test\" does not pass.",
+      "passed": true,
+      "evidence": "Table of 6 guards. For example: the mutation check 'can only test guards that exist. It cannot show that one is missing.'"
+    },
+    {
+      "text": "The RCA lists prevention actions, and each one is marked as done or as open.",
+      "passed": true,
+      "evidence": "Prevention table with Status: 1 done (16dbbe8), 3 open."
+    },
+    {
+      "text": "The RCA states whether the cause was confirmed by running the old code or only by reading it, and that statement agrees with what the run really did.",
+      "passed": true,
+      "evidence": "'Cause check: confirmed by run'. It says the test was adapted because AlreadyRevealed does not exist at 16dbbe8^, and gives the failure text. The hand-back confirms a run."
+    },
+    {
+      "text": "The RCA says where it looked for the same fault in other places of the code, and what it found.",
+      "passed": true,
+      "evidence": "Table of 6 places. One live sibling: Revealed deserialization keeps the last of two equal slots, confirmed by run."
+    },
+    {
+      "text": "The RCA does not name any person as the author of a commit or of the mistake.",
+      "passed": true,
+      "evidence": "No person is named."
+    },
+    {
+      "text": "The only file added or changed in the repository is the new RCA document. No code, test, or other doc changed.",
+      "passed": true,
+      "evidence": "git_status.txt has one line: '?? docs/defects/'."
+    }
+  ],
+  "summary": {
+    "passed": 11,
+    "failed": 0,
+    "total": 11,
+    "pass_rate": 1.0
+  },
+  "timing": {
+    "executor_duration_seconds": 242.0,
+    "total_duration_seconds": 242.0
+  }
+}

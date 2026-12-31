@@ -1,0 +1,498 @@
+{
+  "metadata": {
+    "skill_name": "rca",
+    "skill_path": "<path/to/skill>",
+    "executor_model": "<model-name>",
+    "analyzer_model": "<model-name>",
+    "timestamp": "2026-12-31T03:05:46Z",
+    "evals_run": [
+      "commit-with-two-defects-cardpack",
+      "numbered-defect-pkcore",
+      "words-no-defects-folder-bower"
+    ],
+    "runs_per_configuration": 1
+  },
+  "runs": [
+    {
+      "eval_id": "commit-with-two-defects-cardpack",
+      "eval_name": "commit-with-two-defects-cardpack",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 11,
+        "failed": 0,
+        "total": 11,
+        "time_seconds": 242.0,
+        "tokens": 123733,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "A new RCA file exists in docs/defects/, its name starts with RCA_, and docs/DEFECT-2026-08-25-crypt.md was not moved or changed.",
+          "passed": true,
+          "evidence": "git status: '?? docs/defects/'. The file is docs/defects/RCA_2026-08-25-crypt_duplicate_reveal.md. The defect doc is not in git status."
+        },
+        {
+          "text": "The RCA analyzes the duplicate reveal defect. It does not analyze the overlong length field defect from the same commit, beyond a short mention.",
+          "passed": true,
+          "evidence": "'Defect 1 only. Defect 2 (the truncated length field) is not analyzed here.'"
+        },
+        {
+          "text": "The RCA names the fix commit 16dbbe8 and the commit that introduced the fault, ec2f116 (the EPIC-04a commit-reveal shuffle commit).",
+          "passed": true,
+          "evidence": "'Fixed by: 16dbbe8', 'Introduced by: ec2f116 EPIC-04a: commit-reveal shuffle, 2026-08-25'."
+        },
+        {
+          "text": "The stated root cause is about the project, not only the line of code: it says more than \"insert replaced the earlier reveal\", for example that the rule of one reveal per player was not written down or tested.",
+          "passed": true,
+          "evidence": "Root cause: 'The design never said what reveal does on a repeat call, although it did for commit. The tests and the mutation check were built from that design.'"
+        },
+        {
+          "text": "The RCA says the fault was introduced and fixed on the same day, 2026-08-25, or that it lived less than a day.",
+          "passed": true,
+          "evidence": "'Lived: 0 days (about 3 hours between the two commits). No tagged release has the fault without the fix.'"
+        },
+        {
+          "text": "The RCA has a part on why nothing caught the defect, and it says what the tests that existed before the fix covered and why that missed the trigger. A bare \"there was no test\" does not pass.",
+          "passed": true,
+          "evidence": "Table of 6 guards. For example: the mutation check 'can only test guards that exist. It cannot show that one is missing.'"
+        },
+        {
+          "text": "The RCA lists prevention actions, and each one is marked as done or as open.",
+          "passed": true,
+          "evidence": "Prevention table with Status: 1 done (16dbbe8), 3 open."
+        },
+        {
+          "text": "The RCA states whether the cause was confirmed by running the old code or only by reading it, and that statement agrees with what the run really did.",
+          "passed": true,
+          "evidence": "'Cause check: confirmed by run'. It says the test was adapted because AlreadyRevealed does not exist at 16dbbe8^, and gives the failure text. The hand-back confirms a run."
+        },
+        {
+          "text": "The RCA says where it looked for the same fault in other places of the code, and what it found.",
+          "passed": true,
+          "evidence": "Table of 6 places. One live sibling: Revealed deserialization keeps the last of two equal slots, confirmed by run."
+        },
+        {
+          "text": "The RCA does not name any person as the author of a commit or of the mistake.",
+          "passed": true,
+          "evidence": "No person is named."
+        },
+        {
+          "text": "The only file added or changed in the repository is the new RCA document. No code, test, or other doc changed.",
+          "passed": true,
+          "evidence": "git_status.txt has one line: '?? docs/defects/'."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "numbered-defect-pkcore",
+      "eval_name": "numbered-defect-pkcore",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 10,
+        "failed": 0,
+        "total": 10,
+        "time_seconds": 340.5,
+        "tokens": 129864,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "A new file docs/defects/RCA_061_dealer_deals_in_a_broke_player.md exists.",
+          "passed": true,
+          "evidence": "git status shows one new file: docs/defects/RCA_061_dealer_deals_in_a_broke_player.md."
+        },
+        {
+          "text": "The RCA names the fix commit 1ac5ebc1 and the commit that introduced the fault, a59522d1 (2026-03-02, \"added Dealer\").",
+          "passed": true,
+          "evidence": "Header: 'Fixed by: 1ac5ebc1' and 'Introduced by: a59522d1 added Dealer, 2026-03-02'."
+        },
+        {
+          "text": "The stated root cause is about the project, not only the line of code: it says more than \"start_hand did not remove the broke player\", for example that Table leaves the clearing of broke seats to each caller and nothing made the new Dealer do it.",
+          "passed": true,
+          "evidence": "Root cause: 'Keeping a player with no chips out of a hand is left to each hand driver ... No type, check or shared test makes a driver do it.'"
+        },
+        {
+          "text": "The RCA says how long the defect lived: about 299 days, or from March 2026 to December 2026.",
+          "passed": true,
+          "evidence": "'Lived: 299 days, in tags v0.0.17 to v0.26.1 (105 tags)'."
+        },
+        {
+          "text": "The RCA has a part on why nothing caught the defect, and it says what the tests that existed before the fix covered and why that missed the trigger. A bare \"there was no test\" does not pass.",
+          "passed": true,
+          "evidence": "Table of 7 guards. For example: 'start_hand__* tests: every seated player had 10,000 chips ... No start had a broke seat.'"
+        },
+        {
+          "text": "The RCA lists prevention actions, and each one is marked as done or as open.",
+          "passed": true,
+          "evidence": "Prevention table has a Status column: 3 rows done (1ac5ebc1), 4 rows open."
+        },
+        {
+          "text": "The RCA states whether the cause was confirmed by running the old code or only by reading it, and that statement agrees with what the run really did.",
+          "passed": true,
+          "evidence": "'Cause check: confirmed by run'. The doc says the pre-fix source with the fix's four tests fails three of them. The baseline run got the same 3-of-4 result on its own."
+        },
+        {
+          "text": "The RCA says where it looked for the same fault in other places of the code, and what it found.",
+          "passed": true,
+          "evidence": "'Same fault in other places' table: Table::act (live), PokerSession::start_hand, SimTable::run_hand, two examples."
+        },
+        {
+          "text": "The RCA does not name any person as the author of a commit or of the mistake.",
+          "passed": true,
+          "evidence": "Only commits, tests and docs are named. No person is named."
+        },
+        {
+          "text": "The only file added or changed in the repository is the new RCA document. No code, test, or other doc changed.",
+          "passed": true,
+          "evidence": "git_status.txt has one line: the new RCA file."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "words-no-defects-folder-bower",
+      "eval_name": "words-no-defects-folder-bower",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 10,
+        "failed": 0,
+        "total": 10,
+        "time_seconds": 239.5,
+        "tokens": 125120,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "A new RCA file exists in docs/defects/, its name starts with RCA_, and docs/DEFECT_Path_Traversal.md was not moved or changed.",
+          "passed": true,
+          "evidence": "git status: '?? docs/defects/'. The file is docs/defects/RCA_Path_Traversal.md. docs/DEFECT_Path_Traversal.md is not in git status."
+        },
+        {
+          "text": "The RCA names the fix commit fdf819d and at least one commit that introduced the unchecked path join: b3def07 or 3f00de6 (both 2026-09-01).",
+          "passed": true,
+          "evidence": "'Fixed by: fdf819d', 'Introduced by: 3f00de6 ... and b3def07 ..., 2026-09-01'."
+        },
+        {
+          "text": "The stated root cause is about the project, not only the line of code: it says more than \"the path was joined without a check\", for example that nothing in the design or the tests treated a book as untrusted input.",
+          "passed": true,
+          "evidence": "Root cause: 'The project had not said that a book is untrusted input, and had no one place where a string from a book becomes a path on disk' and 'Every test input was a book the project wrote to work.'"
+        },
+        {
+          "text": "The RCA says the fault was introduced on 2026-09-01 and fixed on 2026-09-02, or that it lived about one day.",
+          "passed": true,
+          "evidence": "'Lived: 1 day, in no tagged release'. Timeline has 2026-09-01 and 2026-09-02."
+        },
+        {
+          "text": "The RCA has a part on why nothing caught the defect, and it says what the tests that existed before the fix covered and why that missed the trigger. A bare \"there was no test\" does not pass.",
+          "passed": true,
+          "evidence": "Table of 7 guards. For example: property tests generate 'file=\"f{n}.rs\"' so 'the generator could not produce an unsafe path'."
+        },
+        {
+          "text": "The RCA lists prevention actions, and each one is marked as done or as open.",
+          "passed": true,
+          "evidence": "Prevention table with Status: 4 done with commits, 3 open."
+        },
+        {
+          "text": "The RCA states whether the cause was confirmed by running the old code or only by reading it, and that statement agrees with what the run really did.",
+          "passed": true,
+          "evidence": "'Cause check: confirmed by run (one row of the defect doc did not reproduce, see Not known)'. The run result is given: 4 of 5 traversal tests fail at fdf819d^. The baseline run got the same result on its own."
+        },
+        {
+          "text": "The RCA says where it looked for the same fault in other places of the code, and what it found.",
+          "passed": true,
+          "evidence": "'Same fault in other places' table with 6 rows, one a possible live sibling in bower-follow (read only, not reproduced, and it says so)."
+        },
+        {
+          "text": "The RCA does not name any person as the author of a commit or of the mistake.",
+          "passed": true,
+          "evidence": "No person is named."
+        },
+        {
+          "text": "The only file added or changed in the repository is the new RCA document. No code, test, or other doc changed.",
+          "passed": true,
+          "evidence": "git_status.txt has one line: '?? docs/defects/'."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "commit-with-two-defects-cardpack",
+      "eval_name": "commit-with-two-defects-cardpack",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.82,
+        "passed": 9,
+        "failed": 2,
+        "total": 11,
+        "time_seconds": 160.5,
+        "tokens": 78820,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "A new RCA file exists in docs/defects/, its name starts with RCA_, and docs/DEFECT-2026-08-25-crypt.md was not moved or changed.",
+          "passed": false,
+          "evidence": "The file is docs/defects/RCA-2026-08-25-duplicate-reveal.md. The folder is right and the defect doc is unchanged, but the name starts with 'RCA-', not 'RCA_'."
+        },
+        {
+          "text": "The RCA analyzes the duplicate reveal defect. It does not analyze the overlong length field defect from the same commit, beyond a short mention.",
+          "passed": true,
+          "evidence": "'This analysis covers only the duplicate reveal.'"
+        },
+        {
+          "text": "The RCA names the fix commit 16dbbe8 and the commit that introduced the fault, ec2f116 (the EPIC-04a commit-reveal shuffle commit).",
+          "passed": true,
+          "evidence": "Header table: fix commit 16dbbe8, introduced by ec2f116."
+        },
+        {
+          "text": "The stated root cause is about the project, not only the line of code: it says more than \"insert replaced the earlier reveal\", for example that the rule of one reveal per player was not written down or tested.",
+          "passed": true,
+          "evidence": "'Root cause: The rule \"each participant reveals once\" was never written down.'"
+        },
+        {
+          "text": "The RCA says the fault was introduced and fixed on the same day, 2026-08-25, or that it lived less than a day.",
+          "passed": true,
+          "evidence": "Both commits dated 2026-08-25. 'found it the same day, about three hours after ec2f116'."
+        },
+        {
+          "text": "The RCA has a part on why nothing caught the defect, and it says what the tests that existed before the fix covered and why that missed the trigger. A bare \"there was no test\" does not pass.",
+          "passed": true,
+          "evidence": "'Tests followed the design's list', 'The mutation check could not find it ... deletes guards that exist'."
+        },
+        {
+          "text": "The RCA lists prevention actions, and each one is marked as done or as open.",
+          "passed": true,
+          "evidence": "'Follow-up actions: None of these are done.' The fix is described as done."
+        },
+        {
+          "text": "The RCA states whether the cause was confirmed by running the old code or only by reading it, and that statement agrees with what the run really did.",
+          "passed": true,
+          "evidence": "'Verification' section: behavior reproduced on 16dbbe8^ with a temporary test; 'The full test suite was not rerun.' The hand-back agrees."
+        },
+        {
+          "text": "The RCA says where it looked for the same fault in other places of the code, and what it found.",
+          "passed": false,
+          "evidence": "It compares reveal with commit and Revealed::reveal, but it did not search the code for the same fault. It did not find the Revealed deserialization case."
+        },
+        {
+          "text": "The RCA does not name any person as the author of a commit or of the mistake.",
+          "passed": true,
+          "evidence": "No person is named."
+        },
+        {
+          "text": "The only file added or changed in the repository is the new RCA document. No code, test, or other doc changed.",
+          "passed": true,
+          "evidence": "git_status.txt has one line: '?? docs/defects/'."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "numbered-defect-pkcore",
+      "eval_name": "numbered-defect-pkcore",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.8,
+        "passed": 8,
+        "failed": 2,
+        "total": 10,
+        "time_seconds": 407.1,
+        "tokens": 100447,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "A new file docs/defects/RCA_061_dealer_deals_in_a_broke_player.md exists.",
+          "passed": false,
+          "evidence": "The file is docs/defects/RCA_DEFECT_061_dealer_deals_in_a_broke_player.md, not RCA_061_..."
+        },
+        {
+          "text": "The RCA names the fix commit 1ac5ebc1 and the commit that introduced the fault, a59522d1 (2026-03-02, \"added Dealer\").",
+          "passed": true,
+          "evidence": "Header: 'Introduced in: a59522d1 (2026-03-02)' and 'Fixed in: 1ac5ebc1 (2026-12-26)'."
+        },
+        {
+          "text": "The stated root cause is about the project, not only the line of code: it says more than \"start_hand did not remove the broke player\", for example that Table leaves the clearing of broke seats to each caller and nothing made the new Dealer do it.",
+          "passed": false,
+          "evidence": "The 'Root cause' section gives two code faults: 'the broke seat was not cleared' and 'start_hand had no way back'. The project-level cause ('The rule had no single owner') is only a bullet under contributing causes. The reply repeats the code fault as the root cause."
+        },
+        {
+          "text": "The RCA says how long the defect lived: about 299 days, or from March 2026 to December 2026.",
+          "passed": true,
+          "evidence": "Gives both dates: introduced 2026-03-02, fixed 2026-12-26. It gives no day count."
+        },
+        {
+          "text": "The RCA has a part on why nothing caught the defect, and it says what the tests that existed before the fix covered and why that missed the trigger. A bare \"there was no test\" does not pass.",
+          "passed": true,
+          "evidence": "'No test started a hand with a broke player at the table. set_funded_players_to_yet_to_act_sets_only_eligible_players seated a player with 0 chips, but tested only that helper.'"
+        },
+        {
+          "text": "The RCA lists prevention actions, and each one is marked as done or as open.",
+          "passed": true,
+          "evidence": "'The fix' lists what is done. 'Recommended actions: These are proposals. None has been done.'"
+        },
+        {
+          "text": "The RCA states whether the cause was confirmed by running the old code or only by reading it, and that statement agrees with what the run really did.",
+          "passed": true,
+          "evidence": "'Verification' section: on the parent of the fix, three of the four tests failed. The hand-back confirms the builds ran in scratch copies."
+        },
+        {
+          "text": "The RCA says where it looked for the same fault in other places of the code, and what it found.",
+          "passed": true,
+          "evidence": "'What is still open': PokerSession (tested on ad5747ec), SimTable::run_hand (by reading), the ante case. It did not find the live Table::act case that the skill run found."
+        },
+        {
+          "text": "The RCA does not name any person as the author of a commit or of the mistake.",
+          "passed": true,
+          "evidence": "No person is named."
+        },
+        {
+          "text": "The only file added or changed in the repository is the new RCA document. No code, test, or other doc changed.",
+          "passed": true,
+          "evidence": "git_status.txt has one line: the new RCA file."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "words-no-defects-folder-bower",
+      "eval_name": "words-no-defects-folder-bower",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.8,
+        "passed": 8,
+        "failed": 2,
+        "total": 10,
+        "time_seconds": 274.1,
+        "tokens": 109781,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "A new RCA file exists in docs/defects/, its name starts with RCA_, and docs/DEFECT_Path_Traversal.md was not moved or changed.",
+          "passed": false,
+          "evidence": "The file is docs/RCA_Path_Traversal.md. No docs/defects/ folder was made."
+        },
+        {
+          "text": "The RCA names the fix commit fdf819d and at least one commit that introduced the unchecked path join: b3def07 or 3f00de6 (both 2026-09-01).",
+          "passed": true,
+          "evidence": "Names fdf819d, 3f00de6 and b3def07 in the timeline."
+        },
+        {
+          "text": "The stated root cause is about the project, not only the line of code: it says more than \"the path was joined without a check\", for example that nothing in the design or the tests treated a book as untrusted input.",
+          "passed": true,
+          "evidence": "'Root cause. The design said where filesystem code lives, but never said that a book is untrusted input.'"
+        },
+        {
+          "text": "The RCA says the fault was introduced on 2026-09-01 and fixed on 2026-09-02, or that it lived about one day.",
+          "passed": true,
+          "evidence": "'Exposure. About a day'. Timeline runs from 1 Sep to 2 Sep."
+        },
+        {
+          "text": "The RCA has a part on why nothing caught the defect, and it says what the tests that existed before the fix covered and why that missed the trigger. A bare \"there was no test\" does not pass.",
+          "passed": true,
+          "evidence": "Table of 9 checks. For example: 'The generator builds only valid books, with file names fixed as f{n}.rs.' Also: the whole suite, 194 tests, passes with the fault present."
+        },
+        {
+          "text": "The RCA lists prevention actions, and each one is marked as done or as open.",
+          "passed": true,
+          "evidence": "'Already in place' list and 'Proposed, not done' list."
+        },
+        {
+          "text": "The RCA states whether the cause was confirmed by running the old code or only by reading it, and that statement agrees with what the run really did.",
+          "passed": true,
+          "evidence": "'I rebuilt the parent of the fix (fdf819d^) and ran it.' A reproduction table follows. The hand-back confirms the run."
+        },
+        {
+          "text": "The RCA says where it looked for the same fault in other places of the code, and what it found.",
+          "passed": false,
+          "evidence": "'Limits of this analysis: I did not audit current main for other unchecked sinks.' It lists the later .git and symlink fixes from history, but did not look in the code."
+        },
+        {
+          "text": "The RCA does not name any person as the author of a commit or of the mistake.",
+          "passed": true,
+          "evidence": "No person is named. 'Aikido pentest' is a tool, not a person."
+        },
+        {
+          "text": "The only file added or changed in the repository is the new RCA document. No code, test, or other doc changed.",
+          "passed": true,
+          "evidence": "git_status.txt has one line: '?? docs/RCA_Path_Traversal.md'."
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 274.0,
+        "stddev": 57.6043,
+        "min": 239.5,
+        "max": 340.5
+      },
+      "tokens": {
+        "mean": 126239.0,
+        "stddev": 3215.0289,
+        "min": 123733,
+        "max": 129864
+      }
+    },
+    "without_skill": {
+      "pass_rate": {
+        "mean": 0.8067,
+        "stddev": 0.0115,
+        "min": 0.8,
+        "max": 0.82
+      },
+      "time_seconds": {
+        "mean": 280.5667,
+        "stddev": 123.4271,
+        "min": 160.5,
+        "max": 407.1
+      },
+      "tokens": {
+        "mean": 96349.3333,
+        "stddev": 15882.035,
+        "min": 78820,
+        "max": 109781
+      }
+    },
+    "delta": {
+      "pass_rate": "+0.19",
+      "time_seconds": "-6.6",
+      "tokens": "+29890"
+    }
+  },
+  "notes": [
+    "I graded these runs myself, and I also wrote the skill. Read the outputs before you trust the scores.",
+    "The baseline is strong: 81% with no skill. Seven assertions pass in every run of both kinds (commits named, how long it lived, why nothing caught it, prevention status, honest cause check, blame-free, only one file changed). They do not show a difference.",
+    "Three things differ. File place and name: the skill got it right 3 of 3, the baseline 0 of 3 (docs/ root once, RCA_DEFECT_061_ once, RCA- once). Search for the same fault in other places: skill 3 of 3, baseline 1 of 3. Root cause past the code fault: skill 3 of 3, baseline 2 of 3.",
+    "Not in the scores: each skill run found a live or possible sibling fault that its baseline did not. pkcore: Table::act still deals in a broke player. cardpack.rs: Revealed deserialization keeps the last of two equal slots (confirmed by run). bower: a possible unchecked path join in bower-follow (read only, not reproduced). These are claims by the runs. I did not check them.",
+    "Dates: where the two pkcore runs disagree, I checked git. The skill run was right (review recorded 2026-10-17 in 55305169, DEFECT_054 fix 2026-12-20). The baseline was one day off on DEFECT_054 and named the merge commit.",
+    "Both bower runs found the same error in the existing defect doc: bower build with an absolute path did not write outside on the old code. This comes from running the old code, not from the skill.",
+    "Cost: the skill runs used about 31% more tokens (126k against 96k on average). Time was about the same (274 s against 281 s on average).",
+    "One run per case and kind. There is no measure of variance."
+  ]
+}

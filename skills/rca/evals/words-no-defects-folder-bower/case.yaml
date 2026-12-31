@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: words-no-defects-folder-bower
+expected_outcome: |
+  One new file under a new docs/defects/ folder in bower (a Rust workspace whose two defect docs sit
+  directly in docs/). The existing docs/DEFECT_Path_Traversal.md stays where it is. The RCA names the fix commit
+  fdf819d (2026-09-02) and the commits that wrote the unchecked joins on 2026-09-01: b3def07 (materialize.rs) and
+  3f00de6 (loader.rs). It says the fault lived about one day. The root cause is about the project, for example that
+  nothing said a book is untrusted input, so paths from a book were used like paths from the program. It says what
+  the tests of that time covered, lists where else the same fault could be, marks each prevention action done or
+  open, and says honestly how the cause was confirmed. It names no person. Nothing else in the repo changes.
+context:
+  scaffold_script: place-files.sh

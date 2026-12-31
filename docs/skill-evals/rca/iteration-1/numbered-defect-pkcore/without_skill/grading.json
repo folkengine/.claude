@@ -1,0 +1,64 @@
+{
+  "expectations": [
+    {
+      "text": "A new file docs/defects/RCA_061_dealer_deals_in_a_broke_player.md exists.",
+      "passed": false,
+      "evidence": "The file is docs/defects/RCA_DEFECT_061_dealer_deals_in_a_broke_player.md, not RCA_061_..."
+    },
+    {
+      "text": "The RCA names the fix commit 1ac5ebc1 and the commit that introduced the fault, a59522d1 (2026-03-02, \"added Dealer\").",
+      "passed": true,
+      "evidence": "Header: 'Introduced in: a59522d1 (2026-03-02)' and 'Fixed in: 1ac5ebc1 (2026-12-26)'."
+    },
+    {
+      "text": "The stated root cause is about the project, not only the line of code: it says more than \"start_hand did not remove the broke player\", for example that Table leaves the clearing of broke seats to each caller and nothing made the new Dealer do it.",
+      "passed": false,
+      "evidence": "The 'Root cause' section gives two code faults: 'the broke seat was not cleared' and 'start_hand had no way back'. The project-level cause ('The rule had no single owner') is only a bullet under contributing causes. The reply repeats the code fault as the root cause."
+    },
+    {
+      "text": "The RCA says how long the defect lived: about 299 days, or from March 2026 to December 2026.",
+      "passed": true,
+      "evidence": "Gives both dates: introduced 2026-03-02, fixed 2026-12-26. It gives no day count."
+    },
+    {
+      "text": "The RCA has a part on why nothing caught the defect, and it says what the tests that existed before the fix covered and why that missed the trigger. A bare \"there was no test\" does not pass.",
+      "passed": true,
+      "evidence": "'No test started a hand with a broke player at the table. set_funded_players_to_yet_to_act_sets_only_eligible_players seated a player with 0 chips, but tested only that helper.'"
+    },
+    {
+      "text": "The RCA lists prevention actions, and each one is marked as done or as open.",
+      "passed": true,
+      "evidence": "'The fix' lists what is done. 'Recommended actions: These are proposals. None has been done.'"
+    },
+    {
+      "text": "The RCA states whether the cause was confirmed by running the old code or only by reading it, and that statement agrees with what the run really did.",
+      "passed": true,
+      "evidence": "'Verification' section: on the parent of the fix, three of the four tests failed. The hand-back confirms the builds ran in scratch copies."
+    },
+    {
+      "text": "The RCA says where it looked for the same fault in other places of the code, and what it found.",
+      "passed": true,
+      "evidence": "'What is still open': PokerSession (tested on ad5747ec), SimTable::run_hand (by reading), the ante case. It did not find the live Table::act case that the skill run found."
+    },
+    {
+      "text": "The RCA does not name any person as the author of a commit or of the mistake.",
+      "passed": true,
+      "evidence": "No person is named."
+    },
+    {
+      "text": "The only file added or changed in the repository is the new RCA document. No code, test, or other doc changed.",
+      "passed": true,
+      "evidence": "git_status.txt has one line: the new RCA file."
+    }
+  ],
+  "summary": {
+    "passed": 8,
+    "failed": 2,
+    "total": 10,
+    "pass_rate": 0.8
+  },
+  "timing": {
+    "executor_duration_seconds": 407.1,
+    "total_duration_seconds": 407.1
+  }
+}

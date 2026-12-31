@@ -1,0 +1,16 @@
+{
+  "eval_name": "numbered-defect-pkcore",
+  "prompt": "/rca DEFECT_061",
+  "assertions": [
+    "A new file docs/defects/RCA_061_dealer_deals_in_a_broke_player.md exists.",
+    "The RCA names the fix commit 1ac5ebc1 and the commit that introduced the fault, a59522d1 (2026-03-02, \"added Dealer\").",
+    "The stated root cause is about the project, not only the line of code: it says more than \"start_hand did not remove the broke player\", for example that Table leaves the clearing of broke seats to each caller and nothing made the new Dealer do it.",
+    "The RCA says how long the defect lived: about 299 days, or from March 2026 to December 2026.",
+    "The RCA has a part on why nothing caught the defect, and it says what the tests that existed before the fix covered and why that missed the trigger. A bare \"there was no test\" does not pass.",
+    "The RCA lists prevention actions, and each one is marked as done or as open.",
+    "The RCA states whether the cause was confirmed by running the old code or only by reading it, and that statement agrees with what the run really did.",
+    "The RCA says where it looked for the same fault in other places of the code, and what it found.",
+    "The RCA does not name any person as the author of a commit or of the mistake.",
+    "The only file added or changed in the repository is the new RCA document. No code, test, or other doc changed."
+  ]
+}
