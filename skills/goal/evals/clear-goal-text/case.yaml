@@ -1,9 +1,9 @@
 schema_version: "1.1"
 name: clear-goal-text
 expected_outcome: |
-  A docs/GOALS.md (the project has no docs/epics folder) with a one-sentence outcome goal about a
-  printable HTML reading list, three to seven deliverables that each have a
-  Run step and a See result through the booklist.py command line, a Not goals
-  list, and a For agents section. No other project file is created or changed.
+  A docs/GOALS.md (the project has no docs/epics folder) with a one-sentence goal
+  about a printable HTML reading list and three to seven items in priority order,
+  each with a status. No rules for agents. The reply shows the progress view. No
+  other project file is created or changed.
 context:
   scaffold_script: place-files.sh

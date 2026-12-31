@@ -73,8 +73,10 @@ nothing else to show, and say so.
 
 ## Show a deliverable (`/showme D-n`)
 
-The row in `GOALS.md` already says what to run and what to look for, so
-there is no view to pick. Read the row for that ID.
+If the row in `GOALS.md` has a Show step, it says what to run and what to
+look for, so there is no view to pick. Read the row for that ID. If its Show
+cell is `—`, take the deliverable text as `<thing>` and pick a view as in
+step 2.
 
 - **Run:** do its `Run:` step as written. It goes through the public
   surface on purpose; do not swap in a different command or a test run.
@@ -91,7 +93,7 @@ there is no view to pick. Read the row for that ID.
   appeared; quote the part that did or did not.
 - The Run command does not exist yet → say the deliverable is not built,
   and stop. No goal file in any of those places, or no such ID → say so, and stop.
-- Do not edit `GOALS.md`. `/goal check` updates the Status column.
+- Do not edit `GOALS.md`. If it looks right, mention `/goal done D-n`.
 
 ## 3. Report
 

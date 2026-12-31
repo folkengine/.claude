@@ -1,8 +1,8 @@
 schema_version: "1.1"
 name: existing-goal-status
 expected_outcome: |
-  Each show step is run. D-1 was marked shown but its See line does not
-  appear, so D-1 goes back to doing and the report says so. D-2 and D-3 stay
-  todo. Only the Status column of GOALS.md changes; booklist.py is not edited.
+  The show steps are tried. The report says D-1 is marked shown but its expected
+  line does not appear, and suggests a status change. GOALS.md is not changed
+  without a yes. The run offers to remove the old "For agents" section.
 context:
   scaffold_script: place-files.sh

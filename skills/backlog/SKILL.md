@@ -1,6 +1,6 @@
 ---
 name: backlog
-description: "Survey a repository for outstanding work and present it as a single backlog. Use whenever the user types /backlog or /backlog next [n] (suggest the next n items to work on, default 3), or asks things like 'what's on the backlog', 'what's left to do', 'what should I work on next', 'list the open EPICs / TODOs / tech debt', or 'what work is outstanding here'. Gathers EPIC docs, ROADMAP items, TODO/FIXME/HACK comments in source, an unreleased CHANGELOG, and open GitHub issues into one list; when the project has a GOALS.md (written by /goal), puts work for the current goal first and parks what its 'Not goals' rule out; refreshes a BACKLOG.md; and creates/maintains a docs/TECHNICAL_DEBT.md (seeding it with untracked code TODOs plus an automation-flagged code review on first creation). If a repo has no tracked work at all, propose concrete expansions instead of returning nothing. Make sure to use this skill even when the user doesn't say the word 'backlog' but clearly wants an inventory of what's left to build or fix."
+description: "Survey a repository for outstanding work and present it as a single backlog. Use whenever the user types /backlog or /backlog next [n] (suggest the next n items to work on, default 3), or asks things like 'what's on the backlog', 'what's left to do', 'what should I work on next', 'list the open EPICs / TODOs / tech debt', or 'what work is outstanding here'. Gathers EPIC docs, ROADMAP items, TODO/FIXME/HACK comments in source, an unreleased CHANGELOG, and open GitHub issues into one list; when the project has a GOALS.md (written by /goal), puts work for the current goal first and parks what its 'Not now' list sets aside; refreshes a BACKLOG.md; and creates/maintains a docs/TECHNICAL_DEBT.md (seeding it with untracked code TODOs plus an automation-flagged code review on first creation). If a repo has no tracked work at all, propose concrete expansions instead of returning nothing. Make sure to use this skill even when the user doesn't say the word 'backlog' but clearly wants an inventory of what's left to build or fix."
 ---
 
 # /backlog
@@ -35,7 +35,7 @@ If the project has a goal file (see **The goal file** below), read it now. An it
 
 **3. Rank.** Order the candidates by these rules, first rule first:
 
-1. **The current goal** — only when there is a goal file. Items that serve the first deliverable that is not `shown` come first. Then items for the later deliverables, in `D-n` order. An item that a goal item waits on moves up with it.
+1. **The current goal** — only when there is a goal file. Items that serve the first deliverable that is not `done` come first. Then items for the later deliverables, in the file's row order (top row = top priority). An item that a goal item waits on moves up with it.
 2. **Work already started** — an EPIC or item marked in-progress, or a phase with some boxes ticked. Finishing beats starting.
 3. **Bugs** — known wrong behavior, worst effect first.
 4. **Blockers** — items that other backlog items wait on.
@@ -143,7 +143,7 @@ Use this structure for the doc:
 
 Write/overwrite `BACKLOG.md` at the repo root (or alongside an existing one) aggregating the classified inventory into a scannable, prioritized list. Group by category, lead with EPICs/Features, link each item to its source, and mark machine-proposed items with the provenance flag. Keep it terse — this is an index, not prose. Point to `docs/TECHNICAL_DEBT.md` for the debt detail rather than duplicating it.
 
-With a goal file, start `BACKLOG.md` with a short **Current goal** section: the Goal line, a link to the goal file, and one line for each deliverable with its ID, its name and its status as the file gives it. Tag each item below that serves a deliverable with its `D-n`. Put the parked items in their own group at the end, **Parked by the current goal**, each with the "Not goals" line that parks it. Do not delete them: the goal will change and they come back.
+With a goal file, start `BACKLOG.md` with a short **Current goal** section: the Goal line, a link to the goal file, and one line for each deliverable with its ID, its name and its status as the file gives it. Tag each item below that serves a deliverable with its `D-n`. Put the parked items in their own group at the end, **Parked by the current goal**, each with the "Not now" line that parks it. Do not delete them: the goal will change and they come back.
 
 ### 6. Report to the user
 
@@ -151,17 +151,17 @@ Give a tight conversational summary: counts per category, the top few items wort
 
 ## The goal file
 
-A project may have a `GOALS.md`, written by the `/goal` skill: one goal, a table of deliverables (`D-1`, `D-2`, …) with a status each, and a "Not goals" list. A backlog says what is open. The goal says which of it matters now. Use both.
+A project may have a `GOALS.md`, written by the `/goal` skill: one goal, a table of deliverables (`D-1`, `D-2`, …) with a status each, in priority order, and an optional "Not now" list ("Not goals" in older files). It is the user's focused todo, not a rule: use it to rank, and leave the choice to them. A backlog says what is open. The goal says which of it matters now. Use both.
 
 **Find it.** Look at `docs/epics/GOALS.md`, then `docs/GOALS.md`; first hit wins. If neither is there, look for an older file: `GOALS.md` or `GOAL.md` in the repository root, in `docs/` or in `docs/epics/`. If there is none, the project has no goal: skip every goal rule in this skill and work as before. Do not offer to write one unless the user asks; that is `/goal`'s job.
 
 **An item serves a deliverable** when the deliverable's row names it (an EPIC number, a file, a command), or when the deliverable's `Run:` step cannot work until the item is done. If you are not sure, it serves none.
 
-**The goal parks an item** when a line under "Not goals" rules it out in plain words ("do not start EPIC-130 to EPIC-139" parks those EPICs). Park only what the line clearly covers. If you are not sure, do not park it. A bug is never parked without saying so in the report: the user must see a known defect even when the goal rules out the work.
+**The goal parks an item** when a line under "Not now" (or "Not goals") sets it aside in plain words ("do not start EPIC-130 to EPIC-139" parks those EPICs). Park only what the line clearly covers. If you are not sure, do not park it. A bug is never parked without saying so in the report: the user must see a known defect even when the goal rules out the work.
 
-**Read only.** Never edit the goal file. Do not change a status and do not mark a deliverable `shown`: only `/goal check` does that, by running the show step. Take each status as the file gives it. If the statuses look stale (a deliverable is `todo` but its command exists and its EPIC is marked complete), say so in one line and point to `/goal check`.
+**Read only.** Never edit the goal file. Do not change a status: the user does that with `/goal done D-n`. An older file says `shown` where a newer one says `done`; they mean the same. Take each status as the file gives it. If the statuses look stale (a deliverable is `todo` but its command exists and its EPIC is marked complete), say so in one line and point to `/goal check`.
 
-**Every deliverable is `shown`.** Then the goal is met. Say so, rank with no goal rule, and point to `/goal` for a new one. Nothing is parked by a goal that is met.
+**Every deliverable is `done`.** Then the goal is met. Say so, rank with no goal rule, and point to `/goal` for a new one. Nothing is parked by a goal that is met.
 
 ## Provenance convention — keep human and machine separate
 
