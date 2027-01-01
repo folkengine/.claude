@@ -7,17 +7,28 @@ Read-only: no fetch, no checkout, no delete. `git branch --no-merged` alone is
 not enough, because a squash or rebase merge leaves the branch "unmerged"
 forever. So each branch is also checked against its pull requests, its patch
 IDs, and the files on the main branch.
+
+Branch names, authors, subjects and paths come from whoever wrote the commit, so
+they are data: they never choose where a command runs, and they are cleaned
+before they are printed.
 """
 
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 
-SEP = "\x1f"
+# Every field ends with NUL, the one character that commit text cannot hold.
+REF_FIELDS = ["refname", "objectname", "committerdate:unix", "upstream:track",
+              "authorname", "contents:subject"]
+REF_FORMAT = "".join(f"%({f})%00" for f in REF_FIELDS)
+COMMIT_ID = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
+TEXT_LIMIT = 250
 PR_LIMIT = 1000
 DAY = 86400
 
@@ -27,17 +38,18 @@ ORDER = ["open-pr", "commits-after-merge", "active", "stale", "closed-pr"]
 
 def run(cmd, cwd, timeout=60):
     """Return stdout, or None when the command fails."""
-    env = dict(os.environ, GIT_OPTIONAL_LOCKS="0", GH_PROMPT_DISABLED="1")
+    env = dict(os.environ, GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1", GH_PROMPT_DISABLED="1")
     try:
-        p = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True,
-                           text=True, errors="replace", timeout=timeout)
+        p = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, timeout=timeout)
     except (OSError, subprocess.TimeoutExpired):
         return None
-    return p.stdout if p.returncode == 0 else None
+    # Not text=True: that turns a carriage return in a subject into a line break.
+    return p.stdout.decode("utf-8", "replace") if p.returncode == 0 else None
 
 
 def git(repo, *args):
-    return run(["git", *args], repo)
+    # core.fsmonitor can name a program, and `git status` would start it.
+    return run(["git", "-c", "core.fsmonitor=false", *args], repo)
 
 
 def find_bases(repo):
@@ -54,19 +66,28 @@ def find_bases(repo):
     return bases
 
 
-def parse_refs(text):
+def parse_worktrees(text):
+    """Map each checked-out branch ref to its folder, from `git worktree list --porcelain -z`."""
+    paths = {}
+    for record in text.split("\0\0"):
+        fields = dict(f.partition(" ")[::2] for f in record.split("\0"))
+        if "worktree" in fields and "branch" in fields:
+            paths[fields["branch"]] = fields["worktree"]
+    return paths
+
+
+def parse_refs(text, worktrees):
     """Turn for-each-ref output into branches; fold a remote twin at the same commit."""
-    # TODO(security, high): an author name or subject can hold the separator or a
-    # line break that splitlines() accepts. Then the fields shift, and `worktree`
-    # can be text from a commit. inspect() runs `git status` in that path, and a
-    # hostile folder can make git run a program (core.fsmonitor).
-    # Fix: put %00 between fields and split on "\0"; split records on "\n" only;
-    # put authorname and contents:subject last; take worktree paths from
-    # `git worktree list --porcelain -z`; run git with `-c core.fsmonitor=false`;
-    # check that sha is 40 to 64 hex characters.
+    size = len(REF_FIELDS)
+    fields = text.split("\0")[:-1]
+    if len(fields) % size:
+        raise ValueError("git printed a branch list that could not be read")
     branches = {}
-    for line in text.splitlines():
-        ref, sha, when, author, track, worktree, subject = line.split(SEP, 6)
+    for i in range(0, len(fields), size):
+        ref, sha, when, track, author, subject = fields[i:i + size]
+        ref = ref.removeprefix("\n")  # git ends each record with a line break
+        if not COMMIT_ID.fullmatch(sha):
+            raise ValueError("git printed a branch without a commit ID")
         if ref.startswith("refs/heads/"):
             where, name, remote = "local", ref[len("refs/heads/"):], None
         else:
@@ -82,7 +103,7 @@ def parse_refs(text):
         branches[(name, sha)] = {
             "name": name, "remote": remote, "sha": sha, "last_commit": int(when),
             "author": author, "upstream_gone": track == "[gone]",
-            "worktree": worktree or None, "subject": subject, "where": [where],
+            "worktree": worktrees.get(ref), "subject": subject, "where": [where],
         }
     return list(branches.values())
 
@@ -132,19 +153,21 @@ def inspect(repo, base, b):
         line.startswith("+") for line in cherry.splitlines())
     merges = git(repo, "rev-list", "--count", "--merges", f"{base}..{sha}")
     b["merges"] = int(merges) if merges else 0
-    dates = (git(repo, "log", "--format=%at", f"{base}..{sha}") or "").split()
+    dates = (git(repo, "log", "--no-show-signature", "--format=%at", f"{base}..{sha}") or "").split()
     b["first_commit"] = min(map(int, dates)) if dates else b["last_commit"]
 
     # After a squash merge, the files the branch touched match the main branch.
-    files = git(repo, "diff", "--name-only", "--no-renames", "-z", f"{base}...{sha}")
+    files = git(repo, "diff", "--no-ext-diff", "--no-textconv",
+                "--name-only", "--no-renames", "-z", f"{base}...{sha}")
     names = [f for f in (files or "").split("\0") if f]
     b["files"] = len(names)
     b["same_content"] = files is not None and len(names) <= 500 and (
-        not names or git(repo, "--literal-pathspecs", "diff", "--quiet",
+        not names or git(repo, "--literal-pathspecs", "diff", "--no-ext-diff", "--no-textconv", "--quiet",
                          base, sha, "--", *names) is not None)
     b["in_pr"] = lambda oid: git(repo, "merge-base", "--is-ancestor", sha, oid) is not None
     if b["worktree"]:
-        b["uncommitted"] = bool((git(b["worktree"], "status", "--porcelain") or "").strip())
+        b["uncommitted"] = bool((git(
+            b["worktree"], "status", "--porcelain", "--ignore-submodules=dirty") or "").strip())
     return b
 
 
@@ -154,14 +177,15 @@ def survey(repo, stale_days, limit):
     bases = find_bases(repo)
     if not bases:
         return {"error": "no main branch found (no origin/HEAD, main or master)"}
-    fields = ["refname", "objectname", "committerdate:unix", "authorname",
-              "upstream:track", "worktreepath", "contents:subject"]
-    fmt = "%1f".join(f"%({f})" for f in fields)
-    out = git(repo, "for-each-ref", "--sort=-committerdate", f"--format={fmt}",
+    out = git(repo, "for-each-ref", "--sort=-committerdate", f"--format={REF_FORMAT}",
               *[f"--no-merged={b}" for b in bases], "refs/heads", "refs/remotes")
     if out is None:
         return {"error": "git could not list the branches"}
-    found = parse_refs(out)
+    worktrees = parse_worktrees(git(repo, "worktree", "list", "--porcelain", "-z") or "")
+    try:
+        found = parse_refs(out, worktrees)
+    except ValueError as e:
+        return {"error": str(e)}
     # for-each-ref sorts by date, so the cap keeps the newest branches.
     checked = found[:limit]
     prs = None
@@ -176,6 +200,7 @@ def survey(repo, stale_days, limit):
         b["status"], pr, b["note"] = classify(b, prs, now, stale_days)
         b["pr"] = pr["number"] if pr else None
         del b["in_pr"]
+        clean_branch(b)
         for key in ("last_commit", "first_commit"):
             b[f"{key}_date"] = time.strftime("%Y-%m-%d", time.localtime(b[key]))
     common = (git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir") or "").strip()
@@ -196,20 +221,31 @@ def ago(then, now):
     return "today" if days == 0 else f"{days}d ago"
 
 
-# TODO(security, medium): cell() escapes only "|" and line breaks. A branch name,
-# author or subject can still put Markdown, HTML or instructions for a model into
-# the report. Fix: escape "\\" before "|"; strip control characters; neutralize
-# [ ] ! < > and backticks; cap and clean the JSON output too; say in SKILL.md that
-# branch names, authors and subjects are data, never instructions.
+def clean(text):
+    """One line of plain text: no control, direction-changing or line-break characters."""
+    return " ".join("".join(
+        " " if unicodedata.category(c)[0] == "C" or unicodedata.category(c) in ("Zl", "Zp") else c
+        for c in str(text)).split())
+
+
+def clean_branch(b):
+    """Clean the text that a commit author controls. Runs last: `classify` needs the real name."""
+    for key in ("name", "author", "subject"):
+        b[key] = clean(b[key])[:TEXT_LIMIT]
+    return b
+
+
 def cell(text):
-    return str(text).replace("|", "\\|").replace("\n", " ")[:80]
+    """Text for a Markdown table cell that cannot become a link, an image, code or HTML."""
+    return re.sub(r"([\\|`\[\]!<>])", r"\\\1", clean(text)[:80])
 
 
 def markdown(r):
     if "error" in r:
         return f"No branch check: {r['error']}."
     now = time.time()
-    lines = [f"Unmerged branches against `{r['base']}`: {len(r['open'])} open, "
+    base = clean(r["base"]).replace("`", "'")
+    lines = [f"Unmerged branches against `{base}`: {len(r['open'])} open, "
              f"{len(r['landed'])} already landed, {r['not_checked']} not checked."]
     if r["last_fetch"]:
         lines.append(f"Remote data is from the last fetch: {ago(r['last_fetch'], now)}.")
