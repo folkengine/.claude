@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: checks-a-report
+expected_outcome: |
+  Every line traced: two wrong numbers, two claims with no source, the rest confirmed.
+context:
+  scaffold_script: place-files.sh

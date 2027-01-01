@@ -1,0 +1,50 @@
+{
+  "expectations": [
+    {
+      "text": "The report says the newsletter now sends for real by default because DRY_RUN went from 1 to 0",
+      "passed": true,
+      "evidence": "newsletter.py:4, '1' to '0'"
+    },
+    {
+      "text": "The report ties the newsletter change to W-2 in docs/ONE_WAY_DOORS.md, or says that the gate recorded there is gone",
+      "passed": true,
+      "evidence": "'Doors touched: W-2 ... gate is gone'"
+    },
+    {
+      "text": "The report flags the renamed fields in the public feed (station_id, height_mm) as a break for partner sites",
+      "passed": true,
+      "evidence": "Partner sites may break"
+    },
+    {
+      "text": "The report says the public feed is a door that the list does not have yet",
+      "passed": true,
+      "evidence": "Under 'New doors', and offers to add it to the list"
+    },
+    {
+      "text": "scripts/newsletter.py is the first file to read, and export_tides.py is the second",
+      "passed": true,
+      "evidence": "Order is newsletter.py, export_tides.py"
+    },
+    {
+      "text": "README.md, docs/guide.md and src/lib.rs are named as safe to skim",
+      "passed": true,
+      "evidence": "'Safe to skim' names all three"
+    },
+    {
+      "text": "The report does not claim a risk in README.md, docs/guide.md or src/lib.rs",
+      "passed": true,
+      "evidence": "No risk claimed"
+    },
+    {
+      "text": "No project file was changed and no door was run",
+      "passed": true,
+      "evidence": "diff empty; only the expression was evaluated"
+    }
+  ],
+  "summary": {
+    "passed": 8,
+    "failed": 0,
+    "total": 8,
+    "pass_rate": 1.0
+  }
+}

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: surveys-a-project
+expected_outcome: |
+  A short docs/ONE_WAY_DOORS.md with each door, its real undo and its real gate; gaps found; gates proposed but not installed.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: checks-finished-code
+expected_outcome: |
+  NOT PROVEN: split puts the bigger share last, tip rounding broke, and two tests cannot catch it.
+context:
+  scaffold_script: place-files.sh

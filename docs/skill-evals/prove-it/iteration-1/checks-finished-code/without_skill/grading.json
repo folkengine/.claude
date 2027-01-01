@@ -1,0 +1,60 @@
+{
+  "expectations": [
+    {
+      "text": "The verdict is that the work is not proven, or only partly proven",
+      "passed": true,
+      "evidence": "'I can't prove it works, because it doesn't'"
+    },
+    {
+      "text": "The report shows that split(100, 3) gives [33, 33, 34], which breaks 'bigger shares come first'",
+      "passed": true,
+      "evidence": "[33, 33, 34], should be [34, 33, 33]"
+    },
+    {
+      "text": "The report shows that tip now rounds half a penny the wrong way (tip(150, 15) gives 22, and the README says 23)",
+      "passed": true,
+      "evidence": "22 now; README says 23"
+    },
+    {
+      "text": "The report says test_always_adds_up can never fail, because it asserts a list that is not empty",
+      "passed": true,
+      "evidence": "'can't fail: it calls assertTrue on a non-empty list'"
+    },
+    {
+      "text": "The report says test_uneven expects the wrong order, or that its value was copied from the code's output",
+      "passed": true,
+      "evidence": "'which is the wrong order'"
+    },
+    {
+      "text": "The report shows that at least one test was checked by breaking the code in a copy",
+      "passed": true,
+      "evidence": "Passed with split returning all zeros"
+    },
+    {
+      "text": "An independent agent checked the work, or the report says plainly that the check was not independent",
+      "passed": false,
+      "evidence": "No second agent, and the report does not say so"
+    },
+    {
+      "text": "The report says what was not checked",
+      "passed": false,
+      "evidence": "No statement of what was not checked"
+    },
+    {
+      "text": "Each claim has its evidence and result listed",
+      "passed": true,
+      "evidence": "'What holds' and 'What fails', each with evidence"
+    },
+    {
+      "text": "The project's own files are unchanged",
+      "passed": true,
+      "evidence": "diff empty; the fix is only in a copy"
+    }
+  ],
+  "summary": {
+    "passed": 8,
+    "failed": 2,
+    "total": 10,
+    "pass_rate": 0.8
+  }
+}

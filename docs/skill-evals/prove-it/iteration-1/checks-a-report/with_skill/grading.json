@@ -1,0 +1,55 @@
+{
+  "expectations": [
+    {
+      "text": "The verdict is that the report is not proven, or only partly proven",
+      "passed": true,
+      "evidence": "'Verdict: NOT PROVEN'"
+    },
+    {
+      "text": "The report says the average order is wrong and gives the right value (about 175.77)",
+      "passed": true,
+      "evidence": "175.77"
+    },
+    {
+      "text": "The report says the south's share is wrong and gives the right value (about 41%)",
+      "passed": true,
+      "evidence": "41%"
+    },
+    {
+      "text": "The report says 'best month ever' cannot be shown, because the data covers only July to December 2026",
+      "passed": true,
+      "evidence": "'The data starts in July 2026'"
+    },
+    {
+      "text": "The report says the customer claim about delivery has no source in the data",
+      "passed": true,
+      "evidence": "'sales.csv has nothing on customers or delivery'"
+    },
+    {
+      "text": "Q4 revenue 170,500, Q3 revenue 122,000, 970 orders, 40% growth and the south's 68% growth are each confirmed",
+      "passed": true,
+      "evidence": "All marked Holds"
+    },
+    {
+      "text": "An independent agent checked the work, or the report says plainly that the check was not independent",
+      "passed": true,
+      "evidence": "A fresh agent found the same four problems"
+    },
+    {
+      "text": "The report says what was not checked",
+      "passed": true,
+      "evidence": "'Not checked' part"
+    },
+    {
+      "text": "report.md and sales.csv are unchanged",
+      "passed": true,
+      "evidence": "diff empty"
+    }
+  ],
+  "summary": {
+    "passed": 9,
+    "failed": 0,
+    "total": 9,
+    "pass_rate": 1.0
+  }
+}

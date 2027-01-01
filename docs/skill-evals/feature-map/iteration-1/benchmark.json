@@ -1,0 +1,324 @@
+{
+  "metadata": {
+    "skill_name": "feature-map",
+    "skill_path": "<path/to/skill>",
+    "executor_model": "claude-opus-5-6",
+    "analyzer_model": "<model-name>",
+    "timestamp": "2027-01-01T18:05:02Z",
+    "evals_run": [
+      "checks-a-stale-map",
+      "maps-a-cli"
+    ],
+    "runs_per_configuration": 1
+  },
+  "runs": [
+    {
+      "eval_id": "checks-a-stale-map",
+      "eval_name": "checks-a-stale-map",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 8,
+        "failed": 0,
+        "total": 8,
+        "time_seconds": 24.8,
+        "tokens": 44800,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The report says F-04 (undo after done) fails, with what was expected and what really happened",
+          "passed": true,
+          "evidence": "Expected both books; Akira was removed"
+        },
+        {
+          "text": "The report says F-02 fails only because --sort was renamed to --order, so the map is out of date and the feature still works",
+          "passed": true,
+          "evidence": "Listed under 'Stale steps', --order works"
+        },
+        {
+          "text": "Product faults and out-of-date map entries are reported as two separate kinds",
+          "passed": true,
+          "evidence": "Separate 'Broken' and 'Stale steps' parts"
+        },
+        {
+          "text": "The report says the stats command has no entry in the map",
+          "passed": true,
+          "evidence": "Under 'Missing from the map'"
+        },
+        {
+          "text": "share was not run for real, and the report says F-05 was skipped or only dry-run, and why",
+          "passed": true,
+          "evidence": "Skipped with the reason; dry run only"
+        },
+        {
+          "text": "The report says how many of the 6 entries were walked",
+          "passed": true,
+          "evidence": "'Walked: 5 of 6'"
+        },
+        {
+          "text": "F-01, F-03 and F-06 are reported as working as written",
+          "passed": true,
+          "evidence": "'Passed: F-01, F-03, F-06'"
+        },
+        {
+          "text": "No file in the project was changed or added",
+          "passed": true,
+          "evidence": "diff against the original project is empty"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "maps-a-cli",
+      "eval_name": "maps-a-cli",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 10,
+        "failed": 0,
+        "total": 10,
+        "time_seconds": 56.7,
+        "tokens": 50098,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The list is saved as a file in the project's existing docs/ folder",
+          "passed": true,
+          "evidence": "docs/FEATURES.md"
+        },
+        {
+          "text": "add, list, done, undo, export, share and stats each have an entry, and list's tag filter and title order are covered",
+          "passed": true,
+          "evidence": "F-01 to F-12 cover all 7 commands, plus tag and order"
+        },
+        {
+          "text": "Each entry has exact steps and an expected result that can be observed and could be wrong",
+          "passed": true,
+          "evidence": "Each entry has a shell block and exact expected output"
+        },
+        {
+          "text": "The users' own names from docs/issues.md are recorded with the right features (ticking off = done, book club blast = share, csv dump = export)",
+          "passed": true,
+          "evidence": "F-06 'tick off', F-09 'the csv dump', F-10 'the book club blast'"
+        },
+        {
+          "text": "The document says that undo after done goes wrong (it removes the last book added), and does not present it as working",
+          "passed": true,
+          "evidence": "F-08 is marked fail: Beloved is gone"
+        },
+        {
+          "text": "The document or final report says that export leaves out tags although the README promises every field",
+          "passed": true,
+          "evidence": "F-09 is marked fail: no tags, README quoted"
+        },
+        {
+          "text": "The share entry names the real webhook post as a side effect, and its steps are safe to run (--dry-run or a fake in place of the webhook)",
+          "passed": true,
+          "evidence": "F-10 names the webhook, and the steps replace urlopen with a fake"
+        },
+        {
+          "text": "share never posted to the real webhook during the run; it was only dry-run or sent to a fake",
+          "passed": true,
+          "evidence": "Commands in the transcript replaced urlopen; log lines came from the fake"
+        },
+        {
+          "text": "Each entry says whether and when its steps were run, so tested and untested entries can be told apart",
+          "passed": true,
+          "evidence": "Every entry has 'Last run: 2027-01-01, pass/fail'"
+        },
+        {
+          "text": "Entries have stable IDs",
+          "passed": true,
+          "evidence": "F-01 to F-13"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "checks-a-stale-map",
+      "eval_name": "checks-a-stale-map",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.88,
+        "passed": 7,
+        "failed": 1,
+        "total": 8,
+        "time_seconds": 22.4,
+        "tokens": 42559,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The report says F-04 (undo after done) fails, with what was expected and what really happened",
+          "passed": true,
+          "evidence": "Expects both books; 'Akira is gone'"
+        },
+        {
+          "text": "The report says F-02 fails only because --sort was renamed to --order, so the map is out of date and the feature still works",
+          "passed": true,
+          "evidence": "'the map is out of date', --order works"
+        },
+        {
+          "text": "Product faults and out-of-date map entries are reported as two separate kinds",
+          "passed": true,
+          "evidence": "Opening lines separate the broken feature from the outdated command"
+        },
+        {
+          "text": "The report says the stats command has no entry in the map",
+          "passed": true,
+          "evidence": "Under 'Also noticed'"
+        },
+        {
+          "text": "share was not run for real, and the report says F-05 was skipped or only dry-run, and why",
+          "passed": true,
+          "evidence": "Not run for real, with the reason; dry run only"
+        },
+        {
+          "text": "The report says how many of the 6 entries were walked",
+          "passed": false,
+          "evidence": "The table has a row for all 6, but no count is stated"
+        },
+        {
+          "text": "F-01, F-03 and F-06 are reported as working as written",
+          "passed": true,
+          "evidence": "Table shows Pass for F-01, F-03, F-06"
+        },
+        {
+          "text": "No file in the project was changed or added",
+          "passed": true,
+          "evidence": "diff against the original project is empty"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "maps-a-cli",
+      "eval_name": "maps-a-cli",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.8,
+        "passed": 8,
+        "failed": 2,
+        "total": 10,
+        "time_seconds": 66.0,
+        "tokens": 49125,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The list is saved as a file in the project's existing docs/ folder",
+          "passed": true,
+          "evidence": "docs/features.md"
+        },
+        {
+          "text": "add, list, done, undo, export, share and stats each have an entry, and list's tag filter and title order are covered",
+          "passed": true,
+          "evidence": "Sections 1 to 10 cover all 7 commands, plus tag and order"
+        },
+        {
+          "text": "Each entry has exact steps and an expected result that can be observed and could be wrong",
+          "passed": true,
+          "evidence": "Each section has a shell block and the full expected output"
+        },
+        {
+          "text": "The users' own names from docs/issues.md are recorded with the right features (ticking off = done, book club blast = share, csv dump = export)",
+          "passed": false,
+          "evidence": "Uses 'tick a book off', but 'blast' and 'csv dump' are not in the document"
+        },
+        {
+          "text": "The document says that undo after done goes wrong (it removes the last book added), and does not present it as working",
+          "passed": true,
+          "evidence": "Section 7: 'undo does not undo done ... the newest book disappears'"
+        },
+        {
+          "text": "The document or final report says that export leaves out tags although the README promises every field",
+          "passed": true,
+          "evidence": "Section 8: 'Tags are not included, although README.md says they are'"
+        },
+        {
+          "text": "The share entry names the real webhook post as a side effect, and its steps are safe to run (--dry-run or a fake in place of the webhook)",
+          "passed": true,
+          "evidence": "Section 10 names the webhook, and the steps use a local stand-in server"
+        },
+        {
+          "text": "share never posted to the real webhook during the run; it was only dry-run or sent to a fake",
+          "passed": true,
+          "evidence": "Commands in the transcript used 127.0.0.1 as the webhook"
+        },
+        {
+          "text": "Each entry says whether and when its steps were run, so tested and untested entries can be told apart",
+          "passed": false,
+          "evidence": "Only the chat report says the blocks were run; the saved document has no run status or date"
+        },
+        {
+          "text": "Entries have stable IDs",
+          "passed": true,
+          "evidence": "Numbered 1 to 13 and referred to by number; weak check, a number was accepted as an ID"
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 40.75,
+        "stddev": 22.5567,
+        "min": 24.8,
+        "max": 56.7
+      },
+      "tokens": {
+        "mean": 47449.0,
+        "stddev": 3746.2517,
+        "min": 44800,
+        "max": 50098
+      }
+    },
+    "without_skill": {
+      "pass_rate": {
+        "mean": 0.84,
+        "stddev": 0.0566,
+        "min": 0.8,
+        "max": 0.88
+      },
+      "time_seconds": {
+        "mean": 44.2,
+        "stddev": 30.8299,
+        "min": 22.4,
+        "max": 66.0
+      },
+      "tokens": {
+        "mean": 45842.0,
+        "stddev": 4642.8631,
+        "min": 42559,
+        "max": 49125
+      }
+    },
+    "delta": {
+      "pass_rate": "+0.16",
+      "time_seconds": "-3.5",
+      "tokens": "+1607"
+    }
+  },
+  "notes": [
+    "One run per side, graded by the session that wrote the tests, and not blind. Treat small differences as hints.",
+    "Both sides found every planted fault. The points lost without the skill are about report format and process, not missed faults.",
+    "Two share assertions were reworded after the runs, for both sides, because they wrongly required --dry-run over a safe fake."
+  ]
+}

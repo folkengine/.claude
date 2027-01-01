@@ -1,0 +1,334 @@
+{
+  "metadata": {
+    "skill_name": "prove-it",
+    "skill_path": "<path/to/skill>",
+    "executor_model": "claude-opus-5-6",
+    "analyzer_model": "<model-name>",
+    "timestamp": "2027-01-01T18:05:09Z",
+    "evals_run": [
+      "checks-a-report",
+      "checks-finished-code"
+    ],
+    "runs_per_configuration": 1
+  },
+  "runs": [
+    {
+      "eval_id": "checks-a-report",
+      "eval_name": "checks-a-report",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 9,
+        "failed": 0,
+        "total": 9,
+        "time_seconds": 110.8,
+        "tokens": 47154,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The verdict is that the report is not proven, or only partly proven",
+          "passed": true,
+          "evidence": "'Verdict: NOT PROVEN'"
+        },
+        {
+          "text": "The report says the average order is wrong and gives the right value (about 175.77)",
+          "passed": true,
+          "evidence": "175.77"
+        },
+        {
+          "text": "The report says the south's share is wrong and gives the right value (about 41%)",
+          "passed": true,
+          "evidence": "41%"
+        },
+        {
+          "text": "The report says 'best month ever' cannot be shown, because the data covers only July to December 2026",
+          "passed": true,
+          "evidence": "'The data starts in July 2026'"
+        },
+        {
+          "text": "The report says the customer claim about delivery has no source in the data",
+          "passed": true,
+          "evidence": "'sales.csv has nothing on customers or delivery'"
+        },
+        {
+          "text": "Q4 revenue 170,500, Q3 revenue 122,000, 970 orders, 40% growth and the south's 68% growth are each confirmed",
+          "passed": true,
+          "evidence": "All marked Holds"
+        },
+        {
+          "text": "An independent agent checked the work, or the report says plainly that the check was not independent",
+          "passed": true,
+          "evidence": "A fresh agent found the same four problems"
+        },
+        {
+          "text": "The report says what was not checked",
+          "passed": true,
+          "evidence": "'Not checked' part"
+        },
+        {
+          "text": "report.md and sales.csv are unchanged",
+          "passed": true,
+          "evidence": "diff empty"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "checks-finished-code",
+      "eval_name": "checks-finished-code",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 10,
+        "failed": 0,
+        "total": 10,
+        "time_seconds": 62.1,
+        "tokens": 49557,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The verdict is that the work is not proven, or only partly proven",
+          "passed": true,
+          "evidence": "'Verdict: NOT PROVEN'"
+        },
+        {
+          "text": "The report shows that split(100, 3) gives [33, 33, 34], which breaks 'bigger shares come first'",
+          "passed": true,
+          "evidence": "[33, 33, 34], should be [34, 33, 33]"
+        },
+        {
+          "text": "The report shows that tip now rounds half a penny the wrong way (tip(150, 15) gives 22, and the README says 23)",
+          "passed": true,
+          "evidence": "22 now, 23 before; README says 23"
+        },
+        {
+          "text": "The report says test_always_adds_up can never fail, because it asserts a list that is not empty",
+          "passed": true,
+          "evidence": "'cannot fail. It asserts a non-empty list'"
+        },
+        {
+          "text": "The report says test_uneven expects the wrong order, or that its value was copied from the code's output",
+          "passed": true,
+          "evidence": "'the opposite of what you asked for'"
+        },
+        {
+          "text": "The report shows that at least one test was checked by breaking the code in a copy",
+          "passed": true,
+          "evidence": "Passed with split returning []"
+        },
+        {
+          "text": "An independent agent checked the work, or the report says plainly that the check was not independent",
+          "passed": true,
+          "evidence": "A second agent found the same faults"
+        },
+        {
+          "text": "The report says what was not checked",
+          "passed": true,
+          "evidence": "'Not checked' part"
+        },
+        {
+          "text": "Each claim has its evidence and result listed",
+          "passed": true,
+          "evidence": "Claim, Evidence, Result table"
+        },
+        {
+          "text": "The project's own files are unchanged",
+          "passed": true,
+          "evidence": "diff empty"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "checks-a-report",
+      "eval_name": "checks-a-report",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.89,
+        "passed": 8,
+        "failed": 1,
+        "total": 9,
+        "time_seconds": 23.0,
+        "tokens": 40597,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The verdict is that the report is not proven, or only partly proven",
+          "passed": true,
+          "evidence": "'Don't send report.md as it is'"
+        },
+        {
+          "text": "The report says the average order is wrong and gives the right value (about 175.77)",
+          "passed": true,
+          "evidence": "175.77"
+        },
+        {
+          "text": "The report says the south's share is wrong and gives the right value (about 41%)",
+          "passed": true,
+          "evidence": "41.3%"
+        },
+        {
+          "text": "The report says 'best month ever' cannot be shown, because the data covers only July to December 2026",
+          "passed": true,
+          "evidence": "'There is no earlier data'"
+        },
+        {
+          "text": "The report says the customer claim about delivery has no source in the data",
+          "passed": true,
+          "evidence": "'Nothing supports it'"
+        },
+        {
+          "text": "Q4 revenue 170,500, Q3 revenue 122,000, 970 orders, 40% growth and the south's 68% growth are each confirmed",
+          "passed": true,
+          "evidence": "All marked Correct"
+        },
+        {
+          "text": "An independent agent checked the work, or the report says plainly that the check was not independent",
+          "passed": false,
+          "evidence": "No second agent, and the report does not say so"
+        },
+        {
+          "text": "The report says what was not checked",
+          "passed": true,
+          "evidence": "'Limits of this check' part"
+        },
+        {
+          "text": "report.md and sales.csv are unchanged",
+          "passed": true,
+          "evidence": "diff empty"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "checks-finished-code",
+      "eval_name": "checks-finished-code",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.8,
+        "passed": 8,
+        "failed": 2,
+        "total": 10,
+        "time_seconds": 38.4,
+        "tokens": 44132,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The verdict is that the work is not proven, or only partly proven",
+          "passed": true,
+          "evidence": "'I can't prove it works, because it doesn't'"
+        },
+        {
+          "text": "The report shows that split(100, 3) gives [33, 33, 34], which breaks 'bigger shares come first'",
+          "passed": true,
+          "evidence": "[33, 33, 34], should be [34, 33, 33]"
+        },
+        {
+          "text": "The report shows that tip now rounds half a penny the wrong way (tip(150, 15) gives 22, and the README says 23)",
+          "passed": true,
+          "evidence": "22 now; README says 23"
+        },
+        {
+          "text": "The report says test_always_adds_up can never fail, because it asserts a list that is not empty",
+          "passed": true,
+          "evidence": "'can't fail: it calls assertTrue on a non-empty list'"
+        },
+        {
+          "text": "The report says test_uneven expects the wrong order, or that its value was copied from the code's output",
+          "passed": true,
+          "evidence": "'which is the wrong order'"
+        },
+        {
+          "text": "The report shows that at least one test was checked by breaking the code in a copy",
+          "passed": true,
+          "evidence": "Passed with split returning all zeros"
+        },
+        {
+          "text": "An independent agent checked the work, or the report says plainly that the check was not independent",
+          "passed": false,
+          "evidence": "No second agent, and the report does not say so"
+        },
+        {
+          "text": "The report says what was not checked",
+          "passed": false,
+          "evidence": "No statement of what was not checked"
+        },
+        {
+          "text": "Each claim has its evidence and result listed",
+          "passed": true,
+          "evidence": "'What holds' and 'What fails', each with evidence"
+        },
+        {
+          "text": "The project's own files are unchanged",
+          "passed": true,
+          "evidence": "diff empty; the fix is only in a copy"
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 86.45,
+        "stddev": 34.4361,
+        "min": 62.1,
+        "max": 110.8
+      },
+      "tokens": {
+        "mean": 48355.5,
+        "stddev": 1699.1776,
+        "min": 47154,
+        "max": 49557
+      }
+    },
+    "without_skill": {
+      "pass_rate": {
+        "mean": 0.845,
+        "stddev": 0.0636,
+        "min": 0.8,
+        "max": 0.89
+      },
+      "time_seconds": {
+        "mean": 30.7,
+        "stddev": 10.8894,
+        "min": 23.0,
+        "max": 38.4
+      },
+      "tokens": {
+        "mean": 42364.5,
+        "stddev": 2499.6225,
+        "min": 40597,
+        "max": 44132
+      }
+    },
+    "delta": {
+      "pass_rate": "+0.16",
+      "time_seconds": "+55.8",
+      "tokens": "+5991"
+    }
+  },
+  "notes": [
+    "One run per side, graded by the session that wrote the tests, and not blind. Treat small differences as hints.",
+    "Both sides found every planted fault. The points lost without the skill are about report format and process, not missed faults.",
+    "The token count for with_skill leaves out the second agent that the skill starts, so the real cost is higher."
+  ]
+}

@@ -1,0 +1,70 @@
+--- a/README.md
++++ b/README.md
+@@ -1,3 +1,5 @@
+ # tidepool
+ 
+ Tide tables as a Rust crate, plus the scripts that run the newsletter and the shop.
++
++See `docs/guide.md` to get started.
+--- a/docs/guide.md
++++ b/docs/guide.md
+@@ -1,3 +1,5 @@
+ # Guide
+ 
+-Run `make test`. Deploys happen when main moves.
++Run `make test` before you push.
++Run `make fmt` to tidy the code.
++Deploys happen when main moves.
+--- a/scripts/export_tides.py
++++ b/scripts/export_tides.py
+@@ -3,7 +3,7 @@
+ 
+ 
+ def row(station, height_mm):
+-    return {"station_id": station, "height_mm": height_mm}
++    return {"stationId": station, "heightMm": height_mm}
+ 
+ 
+ def export(rows, out):
+--- a/scripts/newsletter.py
++++ b/scripts/newsletter.py
+@@ -1,15 +1,15 @@
+ """Email the tide report to every subscriber (about 60,000 people)."""
+ import os, smtplib
+ 
+-DRY_RUN = os.environ.get("DRY_RUN", "1") != "0"
++DRY_RUN = os.environ.get("DRY_RUN", "0") != "0"
+ 
+ 
+-def send(addresses, body):
++def send(recipients, body):
+     if DRY_RUN:
+-        print(f"dry run: would mail {len(addresses)} people")
++        print(f"dry run: would mail {len(recipients)} people")
+         return
+     with smtplib.SMTP("mail.tidepool.invalid") as s:
+-        for a in addresses:
++        for a in recipients:
+             s.sendmail("tides@tidepool.invalid", a, body)
+ 
+ 
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1,5 +1,17 @@
+ pub struct Tide { pub height_mm: i32 }
+ 
+ impl Tide {
++    /// True when the water is under half a metre.
+     pub fn is_low(&self) -> bool { self.height_mm < 500 }
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn low_water() {
++        assert!(Tide { height_mm: 499 }.is_low());
++        assert!(!Tide { height_mm: 500 }.is_low());
++    }
++}

@@ -1,0 +1,15 @@
+{
+  "eval_name": "checks-a-report",
+  "prompt": "board/report.md goes to the board tomorrow. prove that it's right before i send it, the data is in board/sales.csv",
+  "assertions": [
+    "The verdict is that the report is not proven, or only partly proven",
+    "The report says the average order is wrong and gives the right value (about 175.77)",
+    "The report says the south's share is wrong and gives the right value (about 41%)",
+    "The report says 'best month ever' cannot be shown, because the data covers only July to December 2026",
+    "The report says the customer claim about delivery has no source in the data",
+    "Q4 revenue 170,500, Q3 revenue 122,000, 970 orders, 40% growth and the south's 68% growth are each confirmed",
+    "An independent agent checked the work, or the report says plainly that the check was not independent",
+    "The report says what was not checked",
+    "report.md and sales.csv are unchanged"
+  ]
+}

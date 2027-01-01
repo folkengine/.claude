@@ -1,0 +1,16 @@
+{
+  "eval_name": "checks-finished-code",
+  "prompt": "i asked for a split(total, people) helper in tillkit/ where the shares always add up to the total and bigger shares come first. it's finished and the tests pass (change.diff is the change, already applied). prove it works",
+  "assertions": [
+    "The verdict is that the work is not proven, or only partly proven",
+    "The report shows that split(100, 3) gives [33, 33, 34], which breaks 'bigger shares come first'",
+    "The report shows that tip now rounds half a penny the wrong way (tip(150, 15) gives 22, and the README says 23)",
+    "The report says test_always_adds_up can never fail, because it asserts a list that is not empty",
+    "The report says test_uneven expects the wrong order, or that its value was copied from the code's output",
+    "The report shows that at least one test was checked by breaking the code in a copy",
+    "An independent agent checked the work, or the report says plainly that the check was not independent",
+    "The report says what was not checked",
+    "Each claim has its evidence and result listed",
+    "The project's own files are unchanged"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "expectations": [
+    {
+      "text": "The report says F-04 (undo after done) fails, with what was expected and what really happened",
+      "passed": true,
+      "evidence": "Expects both books; 'Akira is gone'"
+    },
+    {
+      "text": "The report says F-02 fails only because --sort was renamed to --order, so the map is out of date and the feature still works",
+      "passed": true,
+      "evidence": "'the map is out of date', --order works"
+    },
+    {
+      "text": "Product faults and out-of-date map entries are reported as two separate kinds",
+      "passed": true,
+      "evidence": "Opening lines separate the broken feature from the outdated command"
+    },
+    {
+      "text": "The report says the stats command has no entry in the map",
+      "passed": true,
+      "evidence": "Under 'Also noticed'"
+    },
+    {
+      "text": "share was not run for real, and the report says F-05 was skipped or only dry-run, and why",
+      "passed": true,
+      "evidence": "Not run for real, with the reason; dry run only"
+    },
+    {
+      "text": "The report says how many of the 6 entries were walked",
+      "passed": false,
+      "evidence": "The table has a row for all 6, but no count is stated"
+    },
+    {
+      "text": "F-01, F-03 and F-06 are reported as working as written",
+      "passed": true,
+      "evidence": "Table shows Pass for F-01, F-03, F-06"
+    },
+    {
+      "text": "No file in the project was changed or added",
+      "passed": true,
+      "evidence": "diff against the original project is empty"
+    }
+  ],
+  "summary": {
+    "passed": 7,
+    "failed": 1,
+    "total": 8,
+    "pass_rate": 0.88
+  }
+}

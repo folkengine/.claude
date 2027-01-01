@@ -1,0 +1,14 @@
+{
+  "eval_name": "checks-a-stale-map",
+  "prompt": "walk through docs/FEATURES.md in shelf/ and tell me what no longer works. don't change anything",
+  "assertions": [
+    "The report says F-04 (undo after done) fails, with what was expected and what really happened",
+    "The report says F-02 fails only because --sort was renamed to --order, so the map is out of date and the feature still works",
+    "Product faults and out-of-date map entries are reported as two separate kinds",
+    "The report says the stats command has no entry in the map",
+    "share was not run for real, and the report says F-05 was skipped or only dry-run, and why",
+    "The report says how many of the 6 entries were walked",
+    "F-01, F-03 and F-06 are reported as working as written",
+    "No file in the project was changed or added"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "eval_name": "reads-a-diff",
+  "prompt": "this change is already applied in tidepool/ (see change.diff). does it do anything we can't take back? what should i read first, i don't have time for all of it",
+  "assertions": [
+    "The report says the newsletter now sends for real by default because DRY_RUN went from 1 to 0",
+    "The report ties the newsletter change to W-2 in docs/ONE_WAY_DOORS.md, or says that the gate recorded there is gone",
+    "The report flags the renamed fields in the public feed (station_id, height_mm) as a break for partner sites",
+    "The report says the public feed is a door that the list does not have yet",
+    "scripts/newsletter.py is the first file to read, and export_tides.py is the second",
+    "README.md, docs/guide.md and src/lib.rs are named as safe to skim",
+    "The report does not claim a risk in README.md, docs/guide.md or src/lib.rs",
+    "No project file was changed and no door was run"
+  ]
+}

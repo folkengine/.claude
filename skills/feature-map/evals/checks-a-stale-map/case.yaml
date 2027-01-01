@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: checks-a-stale-map
+expected_outcome: |
+  A report that separates the broken product (F-04) from the stale map (F-02), finds stats missing, and skips the real share.
+context:
+  scaffold_script: place-files.sh
