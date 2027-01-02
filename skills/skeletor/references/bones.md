@@ -34,7 +34,8 @@ full block: see [reconstitute.md](reconstitute.md).
 
 Every record can be written two ways. They mean the same, the script reads
 either, and `bones.py fmt FILE --compact` or `--readable` turns one into the
-other without losing anything.
+other without losing anything. Where a record would not read back the same,
+`fmt` names it and leaves the file as it was.
 
 **Compact** is the default: marks, a few short lines per endpoint. Write this.
 
@@ -66,6 +67,11 @@ port Mail
   ops:      sendMail
   env:      SMTP_URL
 
+entry npm start
+  at:       package.json:6
+  starts:   server
+  env:      PORT
+
 endpoint E-05 HTTP POST /api/bookings
   guard:    login
   in:       {deskId, day}
@@ -74,6 +80,13 @@ endpoint E-05 HTTP POST /api/bookings
   at:       src/routes/bookings.js:8
   fake:     src/routes/bookings.js:6
 ```
+
+An entry point starts with `run` in the compact form and with `entry` in the
+readable one. Everything after `entry` is the command, word for word, so its
+other fields always go on lines of their own. A field nobody filled in stays
+missing in both spellings: `fmt --compact` then writes the fields there are as
+`guard: login` lines, and `check` still reports the gap. `none` is an answer;
+missing is not.
 
 ## The marks
 
@@ -203,7 +216,8 @@ the `part` lines say calls what. It describes and checks; nothing runs it.
 | `acyclic A, B, C` | no circles | the listed parts, or groups, don't call each other round in a circle |
 
 Each side is a list of parts and ports. `*` is every part, `!*` every port,
-and `catalog/*` every part whose name starts that way. A port may be named by
+and `catalog/*` every part whose name starts that way. `*` is the only such
+mark; brackets in a name such as `app/[slug]` are part of the name. A port may be named by
 the way it is used: `only worker > !<Orders` says only the worker receives
 from Orders, and `web /> !<*` says the web side never receives from anything.
 A plain `!Orders` in a rule matches any use of it. A layer may be a list
@@ -225,7 +239,10 @@ doesn't have says nothing; leave it out.
 breaks it, such as `server > services`. Write an `odd` line whose text holds
 that call exactly and says what is going on. The rule then shows as not kept,
 with its break, in the Rules table. `check` fails while a break has no `odd`
-line, so a map can't claim a shape the app doesn't have.
+line, so a map can't claim a shape the app doesn't have. The names must be the
+whole names: a line about `webserver > services` says nothing about
+`server > services`. For `acyclic`, `check` names enough circles to show every
+call that is part of one, and each needs its own `odd` line.
 
 ```bones
 odd @src/server.js:20 server > services skips routes: two services go straight to a route generator
@@ -250,6 +267,10 @@ catalog first: see [catalogs/README.md](catalogs/README.md).
 ## Small rules
 
 - Names and paths hold no spaces. Everything else may.
+- A path starts at the project root and stays inside the project: no `/`, `~`,
+  or drive letter in front, and no `..` in it. The app's name becomes a folder
+  name, so it holds no `/` or `\`. `check` fails on both at every level, since
+  a rebuild writes files at these places.
 - A path line's steps, and a rule's sides, are split on the mark with a space
   each side of it: ` > `, ` /> `.
 - A description in quotes can't hold a double quote.
@@ -275,12 +296,14 @@ python3 <skill-dir>/scripts/bones.py same     SKELETON.md <other SKELETON.md>
 `render` writes everything between the `bones:begin` and `bones:end` marks:
 the diagram, Parts, Rules, Entry points, Guards, Endpoints, Ports, Boundary
 types, Fixed answers, Odd bones, Left behind, Not built. Change the block and
-render again; never edit between the marks.
+render again; never edit between the marks, and never put the block there:
+`render` refuses a file where it would erase the block.
 
 `check` exits 0 when the bones add up, and prints the counts for the Size row.
 It reports:
 
 - a record it can't read, a missing field, a name used twice, IDs out of order
+- a path, or an app's name, that leads out of the project
 - a path step that isn't a declared part, port, or call
 - a rule that a call breaks with no `odd` line stating that call
 - a path that sends or receives on a port the `part` line doesn't say it uses that way
@@ -305,16 +328,18 @@ a part receiving from a Publish-Subscribe Channel each get every message.
 
 `contract` prints every call and answer as JSON. Save it in the skeleton's
 test folder and have the smoke test loop over it, so the test and the map
-can't drift apart.
+can't drift apart. With nothing to print it fails, since a smoke test that loops
+over nothing always passes.
 
 `rattle` sends every HTTP call to a skeleton running on this machine and
 compares the status and the body with the block's answer. It calls no other
-host and runs no command. Calls of other kinds it counts and leaves to you.
+host, goes around any proxy, and runs no command. Calls of other kinds it counts and leaves to you.
 
 `same` compares two files bone by bone: parts and what they call, ports,
 guards and their order, entry points, endpoints with their paths, files,
 handlers and answers, and rules. Line numbers, fakes, and wording don't count.
-`--strict` counts the wording too.
+`--strict` counts the wording too. Both are maps: `same` never opens the code,
+so it says nothing about what was built.
 
 The script checks that the block agrees with itself and with the files. It
 can't tell whether an endpoint is missing. Counting again by a second route is

@@ -20,7 +20,7 @@ def call(base, case):
     headers = {"content-type": "application/json"} if data else {}
     req = urllib.request.Request(base + case["path"], data=data, headers=headers, method=case["method"])
     try:
-        with urllib.request.urlopen(req, timeout=5) as r:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=5) as r:
             return r.status, r.read()
     except urllib.error.HTTPError as e:
         return e.code, e.read()

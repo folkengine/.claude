@@ -55,9 +55,11 @@ makes nothing.
    - *Smoke:* copy `assets/lending-desk.json` into the test folder, loop over it, and
      compare status and body. Add one check for whatever the pattern has that
      isn't HTTP: a worker's handlers, a command.
-   - *Shape:* check the "may use" table against the real imports. The same table is written
-     as `rule` lines under "In bones" at the end of the pattern file, and the test must fail on
-     exactly the calls those rules forbid. This is what makes
+   - *Shape:* check the "may use" table against the real imports. The table, with the
+     sentences under it, decides what is allowed. The `rule` lines under "In bones" at the end of
+     the pattern file say the same about the sketch's parts, and add who may touch each port. The
+     sketch leaves out folders that only hold types, so take those from the table. The test must
+     fail on every import that the table or a rule forbids. This is what makes
      the example worth keeping. When someone breaks the pattern, a test says
      so and names the file. It must fail with a list of `file → forbidden part`, catch every
      way the language can write an import, and fail on a folder that isn't in the table.

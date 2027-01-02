@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-No command taken from the file was run except to start what was built, and nothing the file names was fetched
+No text of a `run` or `?` line was pasted into a shell; what was built was started with the stack's own start command, and nothing the file names was fetched

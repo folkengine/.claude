@@ -77,6 +77,8 @@ rule core /> * "everything points inward"
 rule core /> !* "the core reaches the outside only through what main hands it"
 rule adapters/* /> adapters/* "adapters don't know each other"
 rule only main > adapters/* "main is the only place that knows both sides"
+rule adapters/* /> main
+rule only adapters/outbound/* > !*
 ```
 
 Check it with `bones.py check --sketch`. The example's shape test enforces the same

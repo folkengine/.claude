@@ -20,18 +20,20 @@ check     reads the block and reports what doesn't add up, rules included.
 render    writes the diagram and tables the block describes, between the
           bones:begin and bones:end marks (for a bare file, prints them).
 fmt       rewrites the block in the compact or the readable spelling. Both say
-          the same thing, and every command reads either.
+          the same thing, and every command reads either. Exit 1, with the
+          file as it was, when a record would not read back the same.
 contract  prints every call and its fixed answer as JSON, for a smoke test.
+          Exit 1 when there are none.
 rattle    sends every HTTP call to a running skeleton on this machine and
           compares each answer with the block's. Exit 0 when all match.
 same      compares the bones of two files: parts, calls, ports, guards,
           endpoints, paths, answers, rules. Line numbers, fakes, and wording
           don't count unless --strict. Exit 0 when they are the same bones.
+          It reads two maps, never the code.
 
 The notation is described in references/bones.md.
 """
 import argparse
-import fnmatch
 import json
 import os
 import pathlib
@@ -43,6 +45,7 @@ import urllib.request
 
 BEGIN = "<!-- bones:begin: bones.py render wrote this from the block above. Change the block, not this. -->"
 END = "<!-- bones:end -->"
+BURIED = "the bones block is between the bones:begin and bones:end marks, where render would erase it; move the block out"
 ID = re.compile(r"^E-\d+$")
 NONE = ("-", "none", "")
 SKIP_DIRS = {".git", "node_modules", "target", ".venv", "venv", "dist", "build", "__pycache__"}
@@ -264,7 +267,11 @@ def head(text, line):
         rec = new("part", line, name=name, role=role, at=m.group(2), job=job)
         calls_and_ports(rec, m.group(3) or "")
         return rec
-    if word in ("run", "entry"):
+    if word == "entry":
+        if not rest:
+            raise Problem("an entry point needs the command that starts it")
+        return new("run", line, command=rest)
+    if word == "run":
         rest, note = pull_quote(rest)
         rest, env = pull_settings(rest)
         words, copies, beside = rest.split(), None, None
@@ -436,6 +443,11 @@ class Doc:
         b = [i for i, l in enumerate(self.lines) if l.startswith("<!-- bones:end")]
         return (a[0], b[0]) if a and b and a[0] < b[0] else None
 
+    def buried(self):
+        """Does the rendered part cover any of the block? Writing it would then erase the block."""
+        region = self.region()
+        return not self.bare and region is not None and region[0] <= self.stop and region[1] >= self.start - 1
+
 
 def of(recs, kind):
     return [r for r in recs if r["kind"] == kind]
@@ -536,16 +548,21 @@ def contract(recs):
 
 # ------------------------------------------------------------------ rules
 
+def matches(name, pattern):
+    """`*` stands for any text. Every other character, brackets included, stands for itself."""
+    return re.fullmatch(".*".join(map(re.escape, pattern.split("*"))), name) is not None
+
+
 def pick(items, parts, ports):
-    """Names and globs -> (parts hit, ports hit, items that hit nothing)."""
+    """Names, with or without a `*` -> (parts hit, ports hit, items that hit nothing)."""
     hit_parts, hit_ports, missed = [], [], []
     for item in items:
         if item.startswith("!"):
             way, pattern = port_word(item)
-            found = [(way, n) for n in ports if fnmatch.fnmatchcase(n, pattern)]
+            found = [(way, n) for n in ports if matches(n, pattern)]
             hit_ports += [f for f in found if f not in hit_ports]
         else:
-            found = [n for n in parts if fnmatch.fnmatchcase(n, item)]
+            found = [n for n in parts if matches(n, item)]
             hit_parts += [n for n in found if n not in hit_parts]
         if not found:
             missed.append(item)
@@ -560,6 +577,34 @@ def reach(start, calls):
             seen.append(name)
             todo += calls.get(name, ())
     return seen
+
+
+def circles(edges):
+    """Enough circles to show every call that is part of one, each starting at its first-listed member."""
+    shown, out = set(), []
+    for i in edges:
+        for j in edges[i]:
+            if (i, j) in shown:
+                continue
+            back, todo = {j: None}, [j]
+            while todo and i not in back:
+                at = todo.pop(0)
+                for k in edges[at]:
+                    if k not in back:
+                        back[k] = at
+                        todo.append(k)
+            if i not in back:
+                continue
+            ring, at = [], i
+            while at is not None:
+                ring.insert(0, at)
+                at = back[at]
+            first = ring.index(min(ring))
+            ring = ring[first:] + ring[:first]
+            ring.append(ring[0])
+            shown.update(zip(ring, ring[1:]))
+            out.append(ring)
+    return out
 
 
 def breaks(form, parts, ports):
@@ -613,21 +658,14 @@ def breaks(form, parts, ports):
             labels, groups = list(groups[0]), [[n] for n in groups[0]]
         edges = {i: [j for j, h in enumerate(groups) if j != i and any(c in h for n in g for c in calls[n])] for i, g in enumerate(groups)}
 
-        def walk(i, trail):
-            for j in edges[i]:
-                if j in trail:
-                    return trail[trail.index(j):] + [j]
-                circle = walk(j, trail + [j])
-                if circle:
-                    return circle
-            return None
-
-        for i in range(len(groups)):
-            circle = walk(i, [i])
-            if circle:
-                add(" > ".join(labels[k] for k in circle))
-                break
+        for circle in circles(edges):
+            add(" > ".join(labels[k] for k in circle))
     return found, missed
+
+
+def states(text, call):
+    """Does this text hold exactly this call, and not one between parts with longer names?"""
+    return re.search(r"(?<![\w/.$@~*+\]-])" + re.escape(call) + r"(?![\w/$@~*+\[-]|\.\w)", text) is not None
 
 
 def rule_states(recs):
@@ -638,7 +676,7 @@ def rule_states(recs):
     out = []
     for r in of(recs, "rule"):
         found, missed = breaks(r["form"], parts, ports)
-        out.append((r, found, [b for b in found if any(b in text for text in odd)], missed))
+        out.append((r, found, [b for b in found if any(states(text, b) for text in odd)], missed))
     return out
 
 
@@ -714,10 +752,15 @@ def check(recs, level="map"):
 
     if len(apps) != 1 and not (sketch and not apps):
         bad.append((apps[1]["line"] if apps else 0, f"{len(apps)} `app` lines; a bone map has one"))
+    for r in apps:
+        if not re.match(r"^(?![-~])(?!\.+$)[^/\\:]+$", r["name"]):
+            err(r, f"app `{r['name']}`: the name becomes a folder name, so it can't hold `/`, `\\`, or `:`, be only dots, or start with `-` or `~`")
     for r in recs:
         for name in ("at", "fake"):
             if r.get(name) and " " in r[name]:
                 err(r, f"`{r[name]}`: a path can't hold a space")
+            if r.get(name) and leaves(r[name]):
+                err(r, f"`{r[name]}`: a path starts at the project root and stays inside the project")
 
     part_names, port_names, guard_names = {}, {}, {}
     for group, seen, word in ((parts, part_names, "part"), (ports, port_names, "port"), (guards, guard_names, "guard")):
@@ -909,7 +952,7 @@ def check(recs, level="map"):
 
     for r, found, stated, missed in rule_states(recs):
         for item in missed:
-            if any(ch in item for ch in "*?["):
+            if "*" in item:
                 note(r, f"rule `{r['expr']}`: `{item}` matches nothing")
             else:
                 kind = "port" if item.startswith("!") else "part"
@@ -937,9 +980,17 @@ def where(text):
     return (m.group(1), int(m.group(2))) if m else (text, None)
 
 
+def leaves(text):
+    """Does this path point outside the folder it is read against?"""
+    rel = where(text)[0]
+    return re.match(r"^(?:[\\/~]|[A-Za-z]:)", rel) is not None or ".." in re.split(r"[\\/]", rel)
+
+
 def opens(base, text):
     """None if base/text is there (and has that line), else what's wrong."""
     rel, line = where(text)
+    if leaves(text):
+        return "not opened, it is not a path"
     target = pathlib.Path(base) / rel
     if not target.exists():
         return "no such path"
@@ -999,7 +1050,9 @@ def check_doc(doc):
     if doc.bare:
         return bad
     region = doc.region()
-    if not region:
+    if doc.buried():
+        bad.append((region[0] + 1, BURIED))
+    elif not region:
         bad.append((doc.stop + 1, "the tables aren't written yet: run `bones.py render`"))
     elif [l.rstrip() for l in doc.lines[region[0]:region[1] + 1]] != render(doc.recs).split("\n"):
         bad.append((region[0] + 1, "the tables don't match the block: run `bones.py render`"))
@@ -1216,13 +1269,19 @@ def compact(recs):
                                 + (["(" + ", ".join(r["ops"]) + ")"] if r["ops"] else [])
                                 + (["{" + ", ".join(r["carries"]) + "}"] if r["carries"] else []) + ["$" + e for e in r["env"]]))
         elif k == "endpoint":
-            dash = lambda v: "-" if v in (None, "none") else v
+            dash = lambda v: "-" if v == "none" else v
+            # A mark line can't show that a field is missing, so then each field there is gets a line of its own.
+            spelled = lambda fields: [f"  {name}: {r[name]}" for name in fields if r[name]]
             out.append(f"{r['id']} {r['etype']} {r['text']}")
-            if r["guard"] or r["in"] or r["out"]:
-                out.append(f"  [{dash(r['guard'])}] {dash(r['in'])} -> {r['out'] or ''}".rstrip())
+            if r["guard"] and r["in"] and r["out"]:
+                out.append(f"  [{dash(r['guard'])}] {dash(r['in'])} -> {r['out']}")
+            else:
+                out += spelled(("guard", "in", "out"))
             out += ["  " + path_text(steps, False) for steps in r["via"]]
             if r["at"]:
                 out.append(f"  @{r['at']}" + (f" {r['fn']}" if r["fn"] else "") + (f" => {r['fake']}" if r["fake"] else ""))
+            else:
+                out += spelled(("fn", "fake"))
             for call, answer in r["tries"]:
                 out += [f"  ? {call}"] + ([f"  = {answer}"] if answer is not None else [])
         elif k == "type":
@@ -1266,12 +1325,39 @@ def readable(recs):
     return out[:-1] if out and out[-1] == "" else out
 
 
+def content(recs):
+    """What the records say, without how or where they were written."""
+    out = []
+    for r in recs:
+        said = {name: value for name, value in r.items() if name not in ("line", "form") and value not in (None, [], "")}
+        if "role" in said:
+            said["role"] = squash(said["role"])
+        if "uses" in said:
+            said["uses"] = sorted(said["uses"])
+        if "via" in said:
+            said["via"] = [path_text(steps, False) for steps in said["via"]]
+        if said.get("commit") == "none":
+            del said["commit"]
+        out.append(said)
+    return out
+
+
+def altered(recs, lines):
+    """The first record that would not read back the same from these lines, or None."""
+    again, bad = read(lines, 1)
+    before, after = content(recs), content(again)
+    for i, said in enumerate(before):
+        if i >= len(after) or after[i] != said:
+            return recs[i]
+    return recs[-1] if bad or len(after) != len(before) else None
+
+
 # ------------------------------------------------------------ same bones
 
 def signature(recs, strict):
     """The bones of a block, as {what: {field: value}}, for comparing two files."""
     bare = lambda at: where(at)[0] if at else None
-    sig = {}
+    sig, several = {}, {}
     for r in of(recs, "app"):
         sig["the app"] = {"name": r["name"], **({"stack": r["stack"]} if strict else {})}
     for r in of(recs, "part"):
@@ -1279,8 +1365,8 @@ def signature(recs, strict):
                                     "sends to": sorted(r["sends"]), "receives from": sorted(r["receives"]),
                                     **({"pattern": book_name(r["role"]), "job": r["job"]} if strict else {})}
     for r in of(recs, "run"):
-        sig[f"entry point {r['command']}"] = {"starts": sorted(r["starts"]), "settings": sorted(r["env"]), "copies": r["copies"] or "1",
-                                              "beside": r["beside"], **({"note": r["note"]} if strict else {})}
+        several.setdefault(f"entry point {r['command']}", []).append({"starts": sorted(r["starts"]), "settings": sorted(r["env"]), "copies": r["copies"] or "1",
+                                              "beside": r["beside"], **({"note": r["note"]} if strict else {})})
     if of(recs, "guard"):
         sig["the guards"] = {"order": [r["name"] for r in of(recs, "guard")]}
     for r in of(recs, "port"):
@@ -1294,13 +1380,17 @@ def signature(recs, strict):
                 tries.append(json.dumps([http_call(call), http_answer(answer)], sort_keys=True) if e["etype"] == "HTTP" else f"{call} = {answer}")
             except Problem:
                 tries.append(f"{call} = {answer}")
-        sig[f"endpoint {e['etype']} {e['text']}"] = {
+        several.setdefault(f"endpoint {e['etype']} {e['text']}", []).append({
             "guard": guards_of(e), "path through the parts": sorted(path_text(s, False) for s in e["via"]), "file": bare(e["at"]),
-            "handler": e["fn"], "answers": tries, "built": e["id"] not in unbuilt, **({"in": e["in"], "out": e["out"]} if strict else {})}
+            "handler": e["fn"], "answers": tries, "built": e["id"] not in unbuilt, **({"in": e["in"], "out": e["out"]} if strict else {})})
     for r in of(recs, "type"):
         sig[f"type {r['name']}"] = {"fields": r["fields"], "pattern": book_name(r["role"])} if strict else {}
     for r in of(recs, "rule"):
         sig[f"rule {r['expr']}"] = {"why": r["why"]} if strict else {}
+    # Two handlers of one event, or two entry points with one command, are two bones. Their order doesn't count.
+    for what, found in several.items():
+        found.sort(key=lambda fields: json.dumps(fields, sort_keys=True))
+        sig.update({what + (f" (#{i} of that name)" if i > 1 else ""): fields for i, fields in enumerate(found, 1)})
     return sig
 
 
@@ -1331,7 +1421,7 @@ def send(base, row):
     req = urllib.request.Request(base + row["path"], data=data, method=row["method"],
                                  headers={"content-type": "application/json"} if data else {})
     try:
-        with urllib.request.build_opener(NoRedirect).open(req, timeout=5) as r:
+        with urllib.request.build_opener(NoRedirect, urllib.request.ProxyHandler({})).open(req, timeout=5) as r:
             return r.status, r.read()
     except urllib.error.HTTPError as e:
         return e.code, e.read()
@@ -1415,10 +1505,12 @@ def main():
         sys.exit(print("fix the block first") or 1)
 
     if args.command == "render":
-        text = render(doc.recs)
         if doc.bare:
-            print(text)
+            print(render(implied(doc.recs)))
             return
+        if doc.buried():
+            sys.exit(print(f"{doc.path}: {BURIED}") or 1)
+        text = render(doc.recs)
         region = doc.region()
         if region:
             doc.lines[region[0]:region[1] + 1] = text.split("\n")
@@ -1431,13 +1523,21 @@ def main():
     elif args.command == "fmt":
         if args.compact == args.readable:
             sys.exit(print("fmt needs one of --compact or --readable") or 2)
-        doc.lines[doc.start:doc.stop] = compact(doc.recs) if args.compact else readable(doc.recs)
+        lines = compact(doc.recs) if args.compact else readable(doc.recs)
+        lost = altered(doc.recs, lines)
+        if lost:
+            report(doc, [(lost["line"], "this record can't be written in the other spelling without changing it; nothing was rewritten")], "")
+            sys.exit(1)
+        doc.lines[doc.start:doc.stop] = lines
         doc.path.write_text("\n".join(doc.lines), encoding="utf-8")
         print(f"rewrote the block in {doc.path} in the {'compact' if args.compact else 'readable'} spelling")
     elif args.command in ("contract", "rattle"):
         try:
             if args.command == "contract":
-                print(json.dumps(contract(doc.recs), indent=1))
+                rows = contract(doc.recs)
+                if not rows:
+                    sys.exit(f"{doc.path}: no call with an answer in the block, so a smoke test would check nothing")
+                print(json.dumps(rows, indent=1))
             elif not args.other:
                 sys.exit(print("rattle needs the address of the running skeleton: http://127.0.0.1:PORT") or 2)
             else:

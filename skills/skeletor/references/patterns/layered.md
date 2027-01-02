@@ -58,6 +58,7 @@ port Store
 port Mailer
 
 rule layers web > services > repositories, clients "calls go down, one layer at a time"
+rule * /> main "nothing calls the start-up code"
 rule only repositories > !Store
 rule only clients > !Mailer
 ```

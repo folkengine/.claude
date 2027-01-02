@@ -82,7 +82,13 @@ rule only lending > lending/store
 rule only notices > notices/mailer
 rule only main > catalog/web, lending/web "only main mounts a module's routes"
 rule acyclic catalog, lending, notices "modules don't use each other in a circle"
-rule catalog, notices /> lending
+rule catalog, catalog/* /> lending, notices, main "catalog uses no other module"
+rule notices, notices/* /> catalog, lending, main "notices uses no other module"
+rule lending, lending/* /> main
+rule lending/web /> catalog, notices "a route calls only its own module's functions"
+rule only catalog/store > !CatalogStore
+rule only lending/store > !LendingStore
+rule only notices/mailer > !Mailer
 ```
 
 Check it with `bones.py check --sketch`. The example's shape test enforces the same

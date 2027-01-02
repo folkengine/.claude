@@ -75,10 +75,14 @@ port Queue
 port Store
 port Mailer
 
-rule web /> worker "the side that publishes doesn't know who listens"
+rule web, main /> worker "the side that publishes doesn't know who listens"
 rule worker /> web
 rule only worker > mailer "only the worker sends mail"
+rule queue, store, mailer /> * "a port calls nothing in the app"
+rule * /> main
 rule only queue > !Queue
+rule only store > !Store
+rule only mailer > !Mailer
 ```
 
 Check it with `bones.py check --sketch`. The example's shape test enforces the same
