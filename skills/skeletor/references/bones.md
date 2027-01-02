@@ -198,7 +198,7 @@ E-05 HTTP POST /api/bookings
    a second call with different input and the same answer, to show the answer
    is fixed.
 
-IDs run `E-01`, `E-02`, … in order with no gaps. An ID stays with its endpoint
+IDs run `E-01`, `E-02`, … in order with no gaps, and on to `E-100` if it takes that. An ID stays with its endpoint
 when the map is rewritten for a later commit, as long as the endpoint is still
 there and the numbers can still run in order.
 

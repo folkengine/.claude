@@ -5,6 +5,7 @@ Every example built from the pattern collection has the same outside. This
 sends the requests in assets/lending-desk.json and compares status and body.
 Exit 0 when all match, 1 when any differ, 2 when the server can't be reached.
 """
+import http.client
 import json
 import pathlib
 import sys
@@ -26,12 +27,23 @@ def call(base, case):
         return e.code, e.read()
 
 
+def alike(got, want):
+    """Equal as JSON. Python alone would call `true` and `1` equal."""
+    if isinstance(got, bool) or isinstance(want, bool):
+        return got is want
+    if isinstance(got, dict) and isinstance(want, dict):
+        return got.keys() == want.keys() and all(alike(got[k], want[k]) for k in want)
+    if isinstance(got, list) and isinstance(want, list):
+        return len(got) == len(want) and all(map(alike, got, want))
+    return got == want
+
+
 def wait(base, seconds=20):
     end = time.time() + seconds
     while True:
         try:
             return call(base, {"method": "GET", "path": "/health"})
-        except OSError:
+        except (OSError, http.client.HTTPException):
             if time.time() > end:
                 sys.exit(print(f"nothing answers at {base}") or 2)
             time.sleep(0.3)
@@ -44,12 +56,18 @@ def main():
     wait(base)
     bad = 0
     for case in json.loads(CONTRACT.read_text()):
-        status, body = call(base, case)
+        try:
+            status, body = call(base, case)
+        except (OSError, http.client.HTTPException) as e:
+            bad += 1
+            print("FAIL", case["method"], case["path"])
+            print(f"     want {case['status']} {json.dumps(case['answer'])}\n     got  no answer: {e or type(e).__name__}")
+            continue
         try:
             answer = json.loads(body)
         except ValueError:
             answer = body.decode(errors="replace")
-        ok = status == case["status"] and answer == case["answer"]
+        ok = status == case["status"] and alike(answer, case["answer"])
         print(("ok  " if ok else "FAIL"), case["method"], case["path"])
         if not ok:
             bad += 1

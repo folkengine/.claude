@@ -34,6 +34,7 @@ same      compares the bones of two files: parts, calls, ports, guards,
 The notation is described in references/bones.md.
 """
 import argparse
+import http.client
 import json
 import os
 import pathlib
@@ -514,6 +515,12 @@ def http_answer(text):
         return int(m.group(1)), m.group(2).strip()
 
 
+# A hole in a route: `{id}`, `<int:id>`, `:id`, `*`. `things:batch` is a name with a colon in it, not a hole.
+HOLE = re.compile(r"\{(?:[^{}]|\{[^{}]*\})*\}|<[^<>]*>|(?<!\w):\w+(?:\([^)]*\))?[?*+]?|\*\w*")
+# The holes that may hold a `/`: `*`, `{path:path}`, `<path:name>`, `{*rest}`, `{rest...}`, `{rest:.*}`, `:rest*`.
+DEEP = re.compile(r"^\*|^\{\*|^<path:|:path\}$|\.\.\.\}$|:\.[*+]\}$|^:.*[*+]$")
+
+
 def fits(endpoint, method, path):
     """Does a concrete call belong to this endpoint's method and path?"""
     words = endpoint.split()
@@ -521,11 +528,11 @@ def fits(endpoint, method, path):
         return True
     if words[0] != method:
         return False
-    parts = []
-    for seg in words[1].split("/"):
-        hole = seg.startswith(":") or (len(seg) > 1 and seg[0] in "{<" and seg[-1] in "}>")
-        parts.append(".*" if "*" in seg else "[^/]+" if hole else re.escape(seg))
-    return re.fullmatch("/".join(parts), path.split("?")[0]) is not None
+    want, at = "", 0
+    for m in HOLE.finditer(words[1]):
+        want += re.escape(words[1][at:m.start()]) + (".*" if DEEP.search(m.group()) else "[^/]+")
+        at = m.end()
+    return re.fullmatch(want + re.escape(words[1][at:]), path.split("?")[0]) is not None
 
 
 def contract(recs):
@@ -661,6 +668,37 @@ def breaks(form, parts, ports):
         for circle in circles(edges):
             add(" > ".join(labels[k] for k in circle))
     return found, missed
+
+
+def broken_calls(form, found, parts, ports):
+    """The single calls, as (part, part or !port), that the breaks of one rule are made of."""
+    calls = {n: [c for c in r["calls"] if c in parts] for n, r in parts.items()}
+    out = []
+    for text in found:
+        if form[0] == "acyclic":
+            ring = [pick([name], parts, ports)[0] for name in text.split(" > ")]
+            out += [(a, b) for here, there in zip(ring, ring[1:]) for a in here for b in calls[a] if b in there]
+        elif form[0] == "unreachable":
+            start, goal = text.split(" >> ")
+            came, todo = {start: None}, [start]
+            while todo:
+                at = todo.pop(0)
+                for c in calls[at]:
+                    if c not in came:
+                        came[c] = at
+                        todo.append(c)
+            ends = [goal]
+            if goal.startswith("!"):
+                way, port = port_word(goal)
+                ends = [x for x in came if port in parts[x][FLOW[way] if way else "uses"]]
+                out += [(x, goal) for x in ends]
+            for at in ends:
+                while came.get(at) is not None:
+                    out.append((came[at], at))
+                    at = came[at]
+        else:
+            out.append(tuple(text.split(" > ")))
+    return out
 
 
 def states(text, call):
@@ -916,8 +954,9 @@ def check(recs, level="map"):
     for text, found in gaps.items():
         more = len({e["id"] for e in found}) - 1
         err(found[0], f"{found[0]['id']}{f' and {more} more' if more else ''}: {text}")
-    want = [f"E-{i:0{max(2, len(str(len(eps))))}d}" for i in range(1, len(eps) + 1)]
     have = [e["id"] for e in eps]
+    width = len(str(len(eps))) if have and len(have[0]) > 4 else 2  # E-01 … E-100, or E-001 … E-100
+    want = [f"E-{i:0{width}d}" for i in range(1, len(eps) + 1)]
     if have != want and len(set(have)) == len(have):
         at = next(i for i, (h, w) in enumerate(zip(have, want)) if h != w)
         err(eps[at], f"endpoint IDs run {want[0]} to {want[-1]} in order with no gaps; found {have[at]} where {want[at]} belongs")
@@ -1104,16 +1143,13 @@ def diagram(recs):
     for r in ports:
         sid.setdefault(r["system"] or r["name"], f"s{len(sid) + 1}")
     broken = set()
-    for _, found, _, _ in rule_states(recs):
-        for text in found:
-            m = re.match(r"^(\S+) > (!?[<>]?[^\s<>]+)$", text)
-            if m:
-                target = m.group(2)
-                if target.startswith("!"):
-                    way, name = port_word(target)
-                    broken |= {(box(m.group(1)), "!" + name, w) for w in (way or "<>")}
-                else:
-                    broken.add((box(m.group(1)), box(target)))
+    for rule, found, _, _ in rule_states(recs):
+        for caller, target in broken_calls(rule["form"], found, {r["name"]: r for r in parts}, [r["name"] for r in ports]):
+            if target.startswith("!"):
+                way, name = port_word(target)
+                broken |= {(box(caller), "!" + name, w) for w in (way or "<>")}
+            else:
+                broken.add((box(caller), box(target)))
     tagged = lambda name, r: label(name + (f" \u00ab{r}\u00bb" if r else ""))
     out = ["```mermaid", "flowchart LR"]
     times = lambda r: "" if not r["copies"] else " \u00d7 many" if r["copies"] == "+" else f" \u00d7{r['copies']}"
@@ -1427,6 +1463,17 @@ def send(base, row):
         return e.code, e.read()
 
 
+def alike(got, want):
+    """Equal as JSON. Python alone would call `true` and `1` equal."""
+    if isinstance(got, bool) or isinstance(want, bool):
+        return got is want
+    if isinstance(got, dict) and isinstance(want, dict):
+        return got.keys() == want.keys() and all(alike(got[k], want[k]) for k in want)
+    if isinstance(got, list) and isinstance(want, list):
+        return len(got) == len(want) and all(map(alike, got, want))
+    return got == want
+
+
 def rattle(doc, base):
     base = base.rstrip("/")
     if not re.match(r"^http://(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$", base):
@@ -1440,19 +1487,25 @@ def rattle(doc, base):
         try:
             send(base, web[0])
             break
-        except OSError:
+        except (OSError, http.client.HTTPException):
             if time.time() > end:
                 sys.exit(print(f"nothing answers at {base}") or 2)
             time.sleep(0.3)
     bad = 0
     for row in web:
-        status, body = send(base, row)
+        try:
+            status, body = send(base, row)
+        except (OSError, http.client.HTTPException) as e:
+            bad += 1
+            print("FAIL", row["id"], row["method"], row["path"])
+            print(f"     want {row['status']} {json.dumps(row.get('answer'))}\n     got  no answer: {e or type(e).__name__}")
+            continue
         text = body.decode(errors="replace")
         try:
             got = json.loads(text)
         except ValueError:
             got = text.strip()
-        ok = status == row["status"] and ("answer" not in row or got == row["answer"])
+        ok = status == row["status"] and ("answer" not in row or alike(got, row["answer"]))
         print("ok  " if ok else "FAIL", row["id"], row["method"], row["path"])
         if not ok:
             bad += 1

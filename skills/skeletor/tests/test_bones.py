@@ -246,6 +246,59 @@ class Server(http.server.BaseHTTPRequestHandler):
         pass
 
 
+class Small(Case):
+    def test_thick_arrows_for_circles_and_chains(self):
+        def thick(text):
+            drawing = self.run_cli("render", self.file(text))[1].split("```")[1]
+            return len(re.findall("==>", drawing)), len(re.findall(" --> ", drawing))
+        self.assertEqual(thick("part a > b, c\npart b > a\npart c\nrule acyclic *\n"), (2, 1))
+        self.assertEqual(thick("part x > y/in\npart y\npart y/in > x/in\npart x/in\nrule acyclic x*, y*\n"), (2, 0))
+        self.assertEqual(thick("part a > b, d\npart b > c\npart c\npart d\nrule a />> c\n"), (2, 1))
+        self.assertEqual(thick("part a > b\npart b > !P, !Q\nrule a />> !P\n"), (2, 1))
+        self.assertEqual(thick("part a > b\npart b > !>P, !<P\nrule a />> !>P\n"), (2, 1))
+        self.assertEqual(thick("part a > b\npart b\nrule a /> b\n"), (1, 0))
+
+    def test_ids_past_99(self):
+        for width in (2, 3):
+            ids = [f"E-{i:0{width}d}" for i in range(1, 101)]
+            self.assertEqual(self.sketch("part a\n" + "".join(f"{i} CLI x{i}\n  a\n" for i in ids))[0], 0, width)
+        self.assertEqual(self.sketch("part a\nE-01 CLI x\n  a\nE-03 CLI y\n  a\n")[0], 1)
+        self.assertEqual(self.sketch("part a\nE-001 CLI x\n  a\n")[0], 1)
+
+    def test_routes(self):
+        for route, path, want in (
+            ("/f/{path:path}", "/f/a/b.txt", True), ("/f/<path:p>", "/f/a/b", True), ("/f/{*rest}", "/f/a/b", True), ("/f/{rest...}", "/f/a/b", True),
+            ("/r/{id}.json", "/r/7.json", True), ("/r/{id}.json", "/r/7.xml", False), ("/r/{id}", "/r/7/x", False), ("/r/:id", "/r/7?a=1", True),
+            ("/r/:a-:b", "/r/1-2", True), ("/r/:id(\\d+)", "/r/7", True), ("/r/{id:[0-9]{4}}", "/r/2030", True), ("/r/<int:id>", "/r/7", True),
+            ("/t:batch", "/t:batch", True), ("/t:batch", "/tx", False), ("/*", "/a/b.html", True), ("/a", "/b", False)):
+            with self.subTest(route=route, path=path):
+                self.assertEqual(bones.fits(f"GET {route}", "GET", path), want)
+
+    def test_true_is_not_one(self):
+        for name in ("bones", "rattle"):
+            alike = load(name).alike
+            for got, want, same in ((True, 1, False), (0, False, False), ({"a": [1]}, {"a": [True]}, False), (1, 1.0, True),
+                                    ({"a": [True, None]}, {"a": [True, None]}, True), ([1], [1, 2], False), ({"a": 1}, {"b": 1}, False), ("x", "x", True)):
+                with self.subTest(script=name, got=got, want=want):
+                    self.assertEqual(alike(got, want), same)
+
+    def test_a_dropped_call_is_a_failed_row(self):
+        class Drops(Server):
+            def do_GET(self):
+                if self.path != "/drop":
+                    super().do_GET()
+        server = http.server.HTTPServer(("127.0.0.1", 0), Drops)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        row = '{0} HTTP GET {1}\n  a\n  ? GET {1}\n  = 200 "here"\n'
+        path = self.file("part a\n" + row.format("E-01", "/a") + row.format("E-02", "/drop") + row.format("E-03", "/c"))
+        code, out, _ = self.run_cli("rattle", path, f"http://127.0.0.1:{server.server_port}")
+        self.assertEqual(code, 1)
+        self.assertIn("FAIL E-02", out)
+        self.assertIn("2 of 3", out)
+
+
 class Proxy(Case):
     def test_local_calls_never_go_to_a_proxy(self):
         server = http.server.HTTPServer(("127.0.0.1", 0), Server)
