@@ -9,8 +9,9 @@ Find the bones of an application and throw away the flesh.
 
 | Command | What it makes | Where |
 |---|---|---|
-| `/skeletor [path]` | The **bone map**: one document, no code | `SKELETON.md` in the project's docs folder |
+| `/skeletor [path]` | The **bone map**: one document, no code, with the analysis in a short notation called **bones** | `SKELETON.md` in the project's docs folder |
 | `/skeletor exossate [path]` | The **skeleton**: a runnable shell with a fake behind every endpoint, plus its bone map | `<parent>/<project>-skeleton/`, beside the original |
+| `/skeletor reconstitute <file> [folder]` | The **skeleton again**, from a bone map made on another machine and nothing else | `./<app>-skeleton/` |
 | `/skeletor patterns` | Nothing: prints the pattern collection | the chat |
 | `/skeletor example <pattern> [stack]` | An **example**: the same kind of shell, built from a recipe with no source app | `./<pattern>-<language>/` |
 
@@ -19,6 +20,10 @@ With no path, the target is the current project (its git top level).
 For `patterns` and `example`, or when the user asks to see a pattern and has no app to
 strip, follow [references/examples.md](references/examples.md). It uses the bone and
 flesh table, the ground rules, and Step 3 below, and replaces the other steps.
+
+For `reconstitute`, or when the user hands over a `SKELETON.md` and wants the
+skeleton it describes, follow [references/reconstitute.md](references/reconstitute.md).
+It uses the same three things and replaces the other steps too.
 
 ## What is bone and what is flesh
 
@@ -84,14 +89,49 @@ in the docs but not in the code goes under "Odd bones", and so does a
 handler that exists but is never mounted.
 
 For a big project, send subagents out by module and have each return
-endpoint rows, not file contents. If the repo holds many separate apps and
+endpoint records in the bones notation (Step 2), not file contents. If the repo holds many separate apps and
 the user didn't name one, show the list and ask which.
 
 ## Step 2: Write the bone map
 
-Use [references/skeleton-template.md](references/skeleton-template.md).
-Keep it to what fits in one sitting: the table of endpoints can be long,
-the prose can't.
+Use [references/skeleton-template.md](references/skeleton-template.md). The
+analysis is written down once, as a block of **bones**: one short record for
+each part, entry point, port, and endpoint, in the notation from
+[references/bones.md](references/bones.md). Read both before you write.
+
+1. Write the top of the map and the bones block. Keep the prose to what fits
+   in one sitting: the list of endpoints can be long, the prose can't.
+2. Let the script write the diagram and the tables from the block, then check
+   it. `<skill-dir>` is the folder that holds this file.
+
+   ```
+   python3 <skill-dir>/scripts/bones.py render <SKELETON.md>
+   python3 <skill-dir>/scripts/bones.py check  <SKELETON.md> --root <project root>
+   ```
+
+3. `check` opens every `path:line` and follows every endpoint's path through
+   the parts. Fix what it reports by changing the block, never the tables, and
+   render again. Read its notes too: each is a mistake in the block or an odd
+   bone. Put its counts in the Size row.
+
+Write the compact spelling. If the user asks for the readable one, finish as
+above and then run `bones.py fmt <SKELETON.md> --readable`.
+
+Two things in the block say what kind of architecture this is:
+
+- **Rules.** Write the three to six `rule` lines that give the app its shape,
+  starting from the nearest pattern in `references/patterns/` and using the
+  app's own part names. Where the app breaks one, keep the rule and state the
+  breaking call in an `odd` line. `check` fails until you do.
+- **Pattern names.** Where a part, a port, or a type plainly plays a known
+  pattern, name it, as [references/pattern-names.md](references/pattern-names.md)
+  says. Most get no name. Whole books of patterns, with the rules behind them,
+  are in [references/catalogs/](references/catalogs/README.md); open one when
+  the app looks like it was built from that book.
+
+The prose you write (the sentence, Shape, each job and odd bone, the report)
+follows the "words" table in
+[references/catalogs/communication-patterns.md](references/catalogs/communication-patterns.md).
 
 - Plain mode: write it to the docs folder where the project's design
   documents already live (`docs/` if there is none). If a `SKELETON.md` is
@@ -117,7 +157,15 @@ doesn't look at what it was given, not even to repeat it back.
 the clock: use a fixed time.
 
 Put a `FAKE:` mark where the fixed answer is made, so it can be found and
-replaced later. A layer that only passes the answer along gets no mark:
+replaced later. A layer that only passes the answer along gets no mark. When
+the handler is in place, bring the endpoint's record in the bones up to the
+**full** level, so that another machine can rebuild from the map alone:
+
+- where the fake is: `@original => skeleton path:line`
+- one real call and the fixed answer to it: a `? …` line, then a `= …` line
+- a `guard` record for each guard, in the order the app applies them
+
+An endpoint you don't build gets an `unbuilt` line that says why.
 
 ```python
 @router.get("/users/{user_id}")
@@ -178,8 +226,11 @@ command does its one thing and exits.
 **Two more files.** A `README.md` of about ten lines: what this is, how to
 run it, how to run the check, that everything in it is fake. And one smoke
 test in the project's usual test tool that calls **every** endpoint in the
-bone map and checks the status and the top-level shape. One table-driven
-test is better than one test per endpoint.
+bone map and checks the status and the answer. Have it loop over the calls in
+the map, saved beside it with
+`bones.py contract <SKELETON.md> > <test folder>/contract.json`, so the test
+and the map can't drift apart. Endpoints that aren't HTTP get a row of their
+own in the same test.
 
 ## Step 4: Rattle it
 
@@ -189,10 +240,15 @@ A skeleton that doesn't stand up is a pile. Before you report:
 2. Start each entry point for real and call a few endpoints from outside:
    tests often skip the start-up wiring, which is half of what a skeleton is
    for. Stop what you started.
-3. Compare the count of endpoints in the bone map, `FAKE:` marks, and smoke
-   test rows. Explain any difference (a port fake can serve several
-   endpoints). Check each port in the map the same way: it has a fake, and
-   something calls it.
+3. Render the bone map again and run
+   `bones.py check <skeleton>/SKELETON.md --full --root <original> --skeleton <skeleton>`.
+   It opens every `path:line` on both sides, finds an endpoint with no fake or
+   no answer, and prints the count of `FAKE:` marks beside the endpoints and
+   ports. Explain any difference (a port fake can serve several endpoints).
+   Check each port in the map the same way: it has a fake, and something calls
+   it. While a server is up in item 2, run
+   `bones.py rattle <skeleton>/SKELETON.md http://127.0.0.1:<port>`: every
+   answer must match the map's.
 4. Read it once as a stranger and cut: anything nothing calls, unused types
    and settings, comments about the old behavior, anything with an `if` in
    it. Conditions are nearly always flesh. Then count lines, leaving out the
@@ -215,6 +271,11 @@ Short. The bone map holds the detail.
 
 1. Where it is, as a full path.
 2. The size: endpoints, parts, ports, and lines of code before → after.
-3. Whether it builds, starts, and passes its smoke test.
-4. The one command to run it.
-5. Odd bones and anything not built, if there are any.
+3. Whether it builds, starts, and passes its smoke test, how many answers
+   `bones.py rattle` matched, and whether `bones.py check` passed. In plain
+   mode, only the last.
+4. The rules, and which of them the app breaks.
+5. The one command to run it.
+6. Odd bones and anything not built, if there are any. For `exossate`, say
+   that `SKELETON.md` alone is enough to rebuild it elsewhere with
+   `/skeletor reconstitute`.
