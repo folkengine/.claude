@@ -56,3 +56,40 @@ loan_started → `notices/mailer` → answer.
 - A `shared` or `common` module that grows. If two modules need the same type,
   one of them owns it.
 - One store that both modules use.
+
+## In bones
+
+The shape and the rule above, as a sketch in the notation from [bones.md](../bones.md).
+A module's front door is the part named for the module, and its insides are `module/inside`.
+
+```bones
+part catalog > catalog/store
+part catalog/web > catalog
+part catalog/store > !CatalogStore
+part lending > lending/store, catalog, notices
+part lending/web > lending
+part lending/store > !LendingStore
+part notices > notices/mailer
+part notices/mailer > !Mailer
+part main > catalog, lending, notices, catalog/web, lending/web
+
+port CatalogStore
+port LendingStore
+port Mailer
+
+rule only catalog > catalog/store "a module is used only through its front door, and above all not its store"
+rule only lending > lending/store
+rule only notices > notices/mailer
+rule only main > catalog/web, lending/web "only main mounts a module's routes"
+rule acyclic catalog, lending, notices "modules don't use each other in a circle"
+rule catalog, catalog/* /> lending, notices, main "catalog uses no other module"
+rule notices, notices/* /> catalog, lending, main "notices uses no other module"
+rule lending, lending/* /> main
+rule lending/web /> catalog, notices "a route calls only its own module's functions"
+rule only catalog/store > !CatalogStore
+rule only lending/store > !LendingStore
+rule only notices/mailer > !Mailer
+```
+
+Check it with `bones.py check --sketch`. The example's shape test enforces the same
+rules on the real imports.

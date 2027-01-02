@@ -57,3 +57,35 @@ for it by name (`queries/loans` returned), since the fakes keep no state.
 - One `Loan` type used by both sides. The write side has `Loan`, the read side
   has `LoanView`, even when their fields happen to match.
 - A query that fixes or creates something on the way.
+
+## In bones
+
+The shape and the rule above, as a sketch in the notation from [bones.md](../bones.md).
+The rules are about direct calls: `commands` does reach the views, but only through `projector`.
+`queries/views` is a part of its own here, because it is all that `projector` may use of `queries`.
+
+```bones
+part web > commands, queries
+part commands > mailer, projector, !Store
+part queries > queries/views
+part queries/views > !Views
+part projector > queries/views
+part mailer > !Mailer
+part main > web, commands, queries, queries/views, projector, mailer
+
+port Store
+port Views
+port Mailer
+
+rule commands /> web, queries, queries/*, main "a command never reads the read side"
+rule queries, queries/* /> web, commands, projector, mailer, main "a query only looks, and uses nothing outside queries"
+rule projector /> web, commands, queries, mailer, main "the projector updates the views and nothing else"
+rule web /> projector, mailer, main
+rule mailer /> *
+rule only commands > !Store
+rule only queries/views > !Views
+rule only mailer > !Mailer
+```
+
+Check it with `bones.py check --sketch`. The example's shape test enforces the same
+rules on the real imports.

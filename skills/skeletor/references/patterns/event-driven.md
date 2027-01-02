@@ -57,3 +57,33 @@ loan started → `mailer`.
 - `web` calling a worker handler directly, or importing it "for now".
 - An event named like an order, `SendMail`. Events say what happened.
 - The handler's result finding its way back into the web answer.
+
+## In bones
+
+The shape and the rule above, as a sketch in the notation from [bones.md](../bones.md).
+`types` and `events` hold names and fields, not calls, so they aren't parts here.
+
+```bones
+part web > queue, store
+part worker > queue, store, mailer
+part queue > !Queue
+part store > !Store
+part mailer > !Mailer
+part main > web, queue, store
+
+port Queue
+port Store
+port Mailer
+
+rule web, main /> worker "the side that publishes doesn't know who listens"
+rule worker /> web
+rule only worker > mailer "only the worker sends mail"
+rule queue, store, mailer /> * "a port calls nothing in the app"
+rule * /> main
+rule only queue > !Queue
+rule only store > !Store
+rule only mailer > !Mailer
+```
+
+Check it with `bones.py check --sketch`. The example's shape test enforces the same
+rules on the real imports.

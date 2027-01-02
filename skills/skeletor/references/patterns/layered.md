@@ -41,3 +41,27 @@ main            builds the app and starts the server
   Here the service names the repository directly.
 - A layer that's skipped "because it only passes the call along". Passing it
   along is the pattern.
+
+## In bones
+
+The shape and the rule above, as a sketch in the notation from [bones.md](../bones.md).
+`schemas` holds types, not calls, so it isn't a part here.
+
+```bones
+part web > services
+part services > repositories, clients
+part repositories > !Store
+part clients > !Mailer
+part main > web, services, repositories, clients
+
+port Store
+port Mailer
+
+rule layers web > services > repositories, clients "calls go down, one layer at a time"
+rule * /> main "nothing calls the start-up code"
+rule only repositories > !Store
+rule only clients > !Mailer
+```
+
+Check it with `bones.py check --sketch`. The example's shape test enforces the same
+rules on the real imports.

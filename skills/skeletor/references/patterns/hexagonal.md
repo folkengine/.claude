@@ -56,3 +56,30 @@ answer.
 
 If the user wants the core's purity proved and enforced, that's
 `/domain-kernel`.
+
+## In bones
+
+The shape and the rule above, as a sketch in the notation from [bones.md](../bones.md).
+An outbound adapter calls `core` because it fits a port the core owns.
+
+```bones
+part core
+part adapters/inbound/http > core
+part adapters/inbound/cli > core
+part adapters/outbound/memory_store > core, !Store
+part adapters/outbound/log_mailer > core, !Mailer
+part main > core, adapters/inbound/http, adapters/inbound/cli, adapters/outbound/memory_store, adapters/outbound/log_mailer
+
+port Store
+port Mailer
+
+rule core /> * "everything points inward"
+rule core /> !* "the core reaches the outside only through what main hands it"
+rule adapters/* /> adapters/* "adapters don't know each other"
+rule only main > adapters/* "main is the only place that knows both sides"
+rule adapters/* /> main
+rule only adapters/outbound/* > !*
+```
+
+Check it with `bones.py check --sketch`. The example's shape test enforces the same
+rules on the real imports.
